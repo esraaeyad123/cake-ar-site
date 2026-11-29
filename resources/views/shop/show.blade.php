@@ -456,8 +456,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 11.5 19 6.5l2 5v7H3z"/><path d="M3 11.5h18M3 15c2 1 3.5-1 5.5 0s3.5 1 5.5 0 3.5-1 7 0"/></svg>
             {!! __('cake_ar.shop.tab_flavor') !!}</button>
         <button type="button" class="tab" data-tab="4">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
-            {{ __('cake_ar.shop.tab_order') }}</button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="5" width="15" height="14" rx="2"/><path d="M3 9.5h15M7 3v4M14 3v4M6.5 12.5h1M10 12.5h1M13.5 12.5h1M6.5 15.5h1M10 15.5h1"/><circle cx="18" cy="17.5" r="3.6" fill="#fff"/><path d="m16.4 17.6 1.1 1.1 2-2.2"/></svg>
+            {!! __('cake_ar.so.tab_date') !!}</button>
     </div>
 
     <main>
@@ -534,6 +534,8 @@
         </section>
 
         <section class="panel" data-panel="4">
+            <div class="section-title">{{ __('cake_ar.so.date_title') }}</div>
+            <input type="date" id="delivery-date">
             <div class="summary" id="summary"></div>
             <div class="message error" id="submit-message"></div>
             <button type="button" class="btn" id="submit">{{ __('cake_ar.shop.submit') }}</button>
@@ -1288,6 +1290,7 @@
                 ...(shape() === 'cone' ? [] : [[t('sum_layers'), visual(layersPic(state.layers), t('layers_n', { n: state.layers }))]]),
                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
+                [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
                 ...($('ai-note').value.trim() ? [[t('sum_edit'), esc($('ai-note').value.trim())]] : []),
             ];
             box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
@@ -1296,9 +1299,14 @@
                 <div class="line total"><dt>${t('total')}</dt><dd>${money(final)}</dd></div></dl>`;
         }
 
+        // تاريخ الاستلام: من بكرة وطالع
+        $('delivery-date').addEventListener('input', () => renderSummary($('summary')));
+        const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);
+        $('delivery-date').min = minDate.toISOString().slice(0, 10);
         $('submit').addEventListener('click', () => {
             const missing = [];
             if (product.stuffings.length && !state.filling) missing.push(t('sum_filling'));
+            if (!$('delivery-date').value) missing.push(t('sum_date'));
             if (missing.length) { $('submit-message').textContent = t('complete') + missing.join(t('list_sep')); return; }
             $('submit-message').textContent = '';
             renderSummary($('modal-summary'));
