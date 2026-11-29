@@ -853,7 +853,9 @@
             $('prev').style.visibility = i === 0 ? 'hidden' : 'visible';
             $('next').style.display = i === tabs.length - 1 ? 'none' : '';
             renderSummary($('summary'));
-            if (scroll) window.scrollTo({ top: $('tabs').offsetTop - $('top-fixed').offsetHeight, behavior: 'smooth' });
+            // ما ننزّل الصفحة لتحت عند التنقل بين الأقسام: نطلع للتبويبات بس لو الزبون نازل تحتها
+            const tabsTop = $('tabs').offsetTop - $('top-fixed').offsetHeight;
+            if (scroll && window.scrollY > tabsTop) window.scrollTo({ top: tabsTop, behavior: 'smooth' });
         }
         tabs.forEach((t, i) => t.addEventListener('click', () => goTo(i)));
         $('prev').addEventListener('click', () => goTo(Math.max(0, state.tab - 1)));

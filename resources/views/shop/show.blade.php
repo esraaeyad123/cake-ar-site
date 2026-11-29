@@ -800,7 +800,9 @@
             $('prev').style.visibility = i === 0 ? 'hidden' : 'visible';
             $('next').style.display = i === tabs.length - 1 ? 'none' : '';
             renderSummary($('summary'));
-            if (scroll) window.scrollTo({ top: $('tabs').getBoundingClientRect().top + window.scrollY - (matchMedia('(min-width: 860px)').matches ? 14 : 8), behavior: 'smooth' });
+            // ما ننزّل الصفحة لتحت عند التنقل بين الأقسام: نطلع للتبويبات بس لو الزبون نازل تحتها
+            const tabsTop = $('tabs').getBoundingClientRect().top + window.scrollY - (matchMedia('(min-width: 860px)').matches ? 14 : 8);
+            if (scroll && window.scrollY > tabsTop) window.scrollTo({ top: tabsTop, behavior: 'smooth' });
         }
         tabs.forEach((t, i) => t.addEventListener('click', () => goTo(i)));
         $('prev').addEventListener('click', () => goTo(Math.max(0, state.tab - 1)));
