@@ -1302,7 +1302,7 @@
                     askingWriting = false;
                     userRequests.pop();
                     cakeWriting = readWriting(text);
-                    const reply = writingReply() + ' ' + ASK.replace(t('clear'), '');
+                    const reply = t('writing_done');
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary')); saveDraft();
                     await thinking();
@@ -1313,7 +1313,7 @@
                     pendingFirst.push(text === t('like_photo') ? '' : text);
                     const found = extractWriting(text);
                     let reply;
-                    if (found) { cakeWriting = found; reply = t('writing_ok', { text: found }) + ' ' + ASK.replace(t('clear'), ''); }
+                    if (found) { cakeWriting = found; reply = t('writing_done'); }
                     else { askingWriting = true; reply = t('ask_writing'); }
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary')); saveDraft();

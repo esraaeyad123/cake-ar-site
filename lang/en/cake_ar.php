@@ -5,7 +5,7 @@
 
 return [
     'common' => [
-        'ask_writing' => 'What would you like written on the cake? ✍️',
+        'ask_writing' => 'What would you like written on the cake?',
         'same_writing_ok' => 'Great ✍️ We will keep the same writing as in the photo.',
         'same_writing' => 'Same as the photo',
         'writing_ok' => 'Great ✍️ We will write “:text”.',
@@ -118,6 +118,7 @@ return [
         'here_is_specs' => 'Here is your cake with the specs you chose. If you want a change, write it in the chat.',
         'cancelled' => 'Cancelled. Change what you like and generate again.',
         'close' => 'Close',
+        'writing_done' => 'Great, would you like me to generate the image with AI?',
         'like_photo' => 'Make it like the photo',
         'attach_first_chat' => 'Attach the cake photo first with the paperclip above 📎, then send your request.',
         'ask_generate' => 'Got it 👌 Would you like me to generate an AI image of your cake?',
@@ -134,6 +135,7 @@ return [
     ],
     'shop' => [
         'title' => 'Shop',
+        'writing_done' => 'Great, would you like me to generate the image with your changes? Or continue with the same product and your description?',
         'sum_date' => 'Pickup date',
         'ask_generate' => 'Got it 👌 Would you like me to generate an image of the cake with your changes? Or continue with the same product and the description you wrote?',
         'no_more' => 'Great 👍 Press "Next" to continue your order; our team will complete it on the same product with your description.',
