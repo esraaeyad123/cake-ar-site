@@ -1200,7 +1200,7 @@
                 if (askingWriting) {
                     askingWriting = false;
                     cakeWriting = readWriting(text);
-                    const reply = writingReply() + ' ' + t('ask_generate').replace(t('clear'), '');
+                    const reply = t('writing_done');
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary'));
                     await thinking();
@@ -1212,7 +1212,7 @@
                     keepNote(text);
                     const found = extractWriting(text);
                     let reply;
-                    if (found) { cakeWriting = found; reply = t('writing_ok', { text: found }) + ' ' + t('ask_generate').replace(t('clear'), ''); }
+                    if (found) { cakeWriting = found; reply = t('writing_done'); }
                     else { askingWriting = true; reply = t('ask_writing'); }
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary'));
