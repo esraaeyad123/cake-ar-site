@@ -1125,9 +1125,19 @@
         // الكتابة على الكيكة: الذكاء الاصطناعي يسأل الزبون وش يبي ينكتب قبل ما يسأل عن التوليد (طلب المدير)
         let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
         let askingWriting = false;
-        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|write)\s*(?:عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
+        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|تكتب|تكتبي|يكتب|write)\s*(?:لي|عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
         const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
-        const cleanWriting = s => s.trim().replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
+        // ننظّف الرد: "ايوة HAPPY DAY" = HAPPY DAY، و"بس HAPPY DAY فقط بين قوسين" = HAPPY DAY. لو فيه كلام بين علامات تنصيص ناخذه هو
+        // كلمات كاملة بس (عشان ما ينقص أول اسم مثل "إيمان")
+        const W = '(?=[\\s,،:!.-]|$)';
+        const LEAD_RE = new RegExp('^(?:لا\\s+)?(?:(?:قصدي|اقصد|أقصد|يعني)' + W + ')?\\s*(?:(?:اي+و[هةا]?|أيو[هةا]|ايوا|اه+|آه|إي+|نعم|اي|يس|yes|yeah|ok|okay|تمام|طيب|اكيد|أكيد|اوك|اوكي)' + W + ')?\\s*[,،:!.-]*\\s*(?:(?:بس|فقط|الكتابة|الكتابه|كتابة|كتابه|الكلام|كلمة)' + W + ')?\\s*[:：]?\\s*', 'i');
+        const TAIL_RE = /\s*(?:فقط|بس|بين\s+(?:ال)?قوسين|على\s+(?:ال)?كيك[ةه]|عليها|عليه|لو\s+سمحت|please)\s*$/i;
+        const cleanWriting = s => {
+            const quoted = s.match(/["“«']([^"”»']+)["”»']/);
+            let w = quoted ? quoted[1] : s;
+            for (let i = 0; i < 3; i++) w = w.trim().replace(LEAD_RE, '').replace(TAIL_RE, '');
+            return w.replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
+        };
         // "نفس الكتابة اللي في الصورة"
         const SAME_WRITING = '__same__';
         const SAME_RE = /(نفس|زي|مثل|كما)\s*(ال)?(كتاب[ةه]|كلام|مكتوب)?\s*(اللي|الي)?\s*(في|ب)?\s*(ال)?(صور[ةه]|صوره)|^(نفسها|نفس الشي|نفس الكلام|نفس الكتابة|نفس الكتابه|same|same as (the )?photo)$/i;
@@ -1210,6 +1220,9 @@
                     bubble('assistant', reply);
                     return;
                 }
+                // الزبون صحّح الكتابة ("لا قصدي بس تكتب HAPPY DAY"): نحدّثها
+                const fixed = extractWriting(text);
+                if (fixed) { cakeWriting = fixed; renderSummary($('summary')); }
                 firstChat.push({ role: 'user', content });
                 const typing = bubble('assistant typing', '');
                 const started = Date.now();
