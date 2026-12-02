@@ -1,0 +1,291 @@
+diff --git a/app/Http/Controllers/ShopAiController.php b/app/Http/Controllers/ShopAiController.php
+index ac90a94..0d365fa 100644
+--- a/app/Http/Controllers/ShopAiController.php
++++ b/app/Http/Controllers/ShopAiController.php
+@@ -42,7 +42,7 @@ public function generate(Request $request, int $id, ShopProducts $shop)
+         $data = $request->validate([
+             'shape' => ['required', 'in:'.implode(',', array_keys(self::OUTLINES))],
+             'note' => ['nullable', 'string', 'max:500'],
+-            'writing' => ['nullable', 'string', 'max:40'],
++            'writing' => ['nullable', 'string', 'max:100'],
+             'shape_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+             'size' => ['required', 'integer'],
+             'layers' => ['required', 'integer', 'between:1,4'],
+diff --git a/lang/ar/cake_ar.php b/lang/ar/cake_ar.php
+index 637d3e3..21da209 100644
+--- a/lang/ar/cake_ar.php
++++ b/lang/ar/cake_ar.php
+@@ -5,6 +5,13 @@
+ 
+ return [
+     'common' => [
++        'ask_writing' => 'وش حابة تكون الكتابة على الكيكة؟',
++        'same_writing_ok' => 'تمام ✍️ بنكتب نفس الكتابة اللي في الصورة.',
++        'same_writing' => 'نفس كتابة الصورة',
++        'writing_ok' => 'تمام ✍️ بنكتب «:text».',
++        'no_writing_ok' => 'تمام 👍 بدون كتابة.',
++        'sum_writing' => 'الكتابة على الكيكة',
++        'no_writing' => 'بدون كتابة',
+         'nav_home' => 'الرئيسية',
+         'nav_shop' => 'المتجر',
+         'nav_special' => 'طلب خاص',
+@@ -111,6 +118,7 @@
+         'here_is_specs' => 'هذي كيكتك بالمواصفات اللي اخترتيها. لو تبين تعديل اكتبيه في المحادثة.',
+         'cancelled' => 'تم الإلغاء. غيّري اللي تبين وولّدي من جديد.',
+         'close' => 'إغلاق',
++        'writing_done' => 'تمام، حابة أولّد لك الصورة بالذكاء الاصطناعي؟',
+         'like_photo' => 'سويها مثل الصورة',
+         'attach_first_chat' => 'ارفقي صورة الكيكة أول من المشبك فوق 📎، وبعدها أرسلي طلبك.',
+         'ask_generate' => 'كلامك واضح 👌 تبين أولّد لك صورة للكيكة بالذكاء الاصطناعي؟',
+@@ -127,6 +135,7 @@
+     ],
+     'shop' => [
+         'title' => 'المتجر',
++        'writing_done' => 'تمام، حابة أولّد لك الصورة بالتعديل؟ أو تكملين على نفس شكل المنتج والوصف اللي كتبتيه؟',
+         'sum_date' => 'تاريخ الاستلام',
+         'ask_generate' => 'كلامك واضح 👌 تبين أولّد لك صورة للكيكة بالتعديل؟ أو تكملين على نفس شكل المنتج والوصف اللي كتبتيه؟',
+         'no_more' => 'تمام 👍 اضغطي «التالي» وكمّلي طلبك، وفريق الدعم يكمّل معالجته على نفس الشكل والوصف اللي كتبتيه.',
+diff --git a/lang/en/cake_ar.php b/lang/en/cake_ar.php
+index 4aad1db..6131de2 100644
+--- a/lang/en/cake_ar.php
++++ b/lang/en/cake_ar.php
+@@ -5,6 +5,13 @@
+ 
+ return [
+     'common' => [
++        'ask_writing' => 'What would you like written on the cake?',
++        'same_writing_ok' => 'Great ✍️ We will keep the same writing as in the photo.',
++        'same_writing' => 'Same as the photo',
++        'writing_ok' => 'Great ✍️ We will write “:text”.',
++        'no_writing_ok' => 'Great 👍 No writing.',
++        'sum_writing' => 'Writing on the cake',
++        'no_writing' => 'No writing',
+         'nav_home' => 'Home',
+         'nav_shop' => 'Shop',
+         'nav_special' => 'Custom order',
+@@ -111,6 +118,7 @@
+         'here_is_specs' => 'Here is your cake with the specs you chose. If you want a change, write it in the chat.',
+         'cancelled' => 'Cancelled. Change what you like and generate again.',
+         'close' => 'Close',
++        'writing_done' => 'Great, would you like me to generate the image with AI?',
+         'like_photo' => 'Make it like the photo',
+         'attach_first_chat' => 'Attach the cake photo first with the paperclip above 📎, then send your request.',
+         'ask_generate' => 'Got it 👌 Would you like me to generate an AI image of your cake?',
+@@ -127,6 +135,7 @@
+     ],
+     'shop' => [
+         'title' => 'Shop',
++        'writing_done' => 'Great, would you like me to generate the image with your changes? Or continue with the same product and your description?',
+         'sum_date' => 'Pickup date',
+         'ask_generate' => 'Got it 👌 Would you like me to generate an image of the cake with your changes? Or continue with the same product and the description you wrote?',
+         'no_more' => 'Great 👍 Press "Next" to continue your order; our team will complete it on the same product with your description.',
+diff --git a/resources/views/shop/show.blade.php b/resources/views/shop/show.blade.php
+index 383b917..9a5ed9e 100644
+--- a/resources/views/shop/show.blade.php
++++ b/resources/views/shop/show.blade.php
+@@ -954,6 +954,8 @@ function showAiImage(url) {
+             form.append('size', state.size.id);
+             form.append('layers', state.layers);
+             form.append('note', $('ai-note').value.trim());
++            if (cakeWriting && cakeWriting !== SAME_WRITING) form.append('writing', cakeWriting);
++            if (cakeWriting === '' || cakeWriting === SAME_WRITING) form.set('note', [$('ai-note').value.trim(), writingNote()].filter(Boolean).join('\n'));
+             for (const f of await Promise.all(refFiles.map(shrink))) form.append('references[]', f);
+             const job = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+             form.append('job', job);
+@@ -1120,6 +1122,38 @@ function renderChatFiles() {
+             renderChatFiles();
+         });
+ 
++        // الكتابة على الكيكة: الذكاء الاصطناعي يسأل الزبون وش يبي ينكتب قبل ما يسأل عن التوليد (طلب المدير)
++        let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
++        let askingWriting = false;
++        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|تكتب|تكتبي|يكتب|write)\s*(?:لي|عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
++        const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
++        // ننظّف الرد: "ايوة HAPPY DAY" = HAPPY DAY، و"بس HAPPY DAY فقط بين قوسين" = HAPPY DAY. لو فيه كلام بين علامات تنصيص ناخذه هو
++        // كلمات كاملة بس (عشان ما ينقص أول اسم مثل "إيمان")
++        const W = '(?=[\\s,،:!.-]|$)';
++        const LEAD_RE = new RegExp('^(?:لا\\s+)?(?:(?:قصدي|اقصد|أقصد|يعني)' + W + ')?\\s*(?:(?:اي+و[هةا]?|أيو[هةا]|ايوا|اه+|آه|إي+|نعم|اي|يس|yes|yeah|ok|okay|تمام|طيب|اكيد|أكيد|اوك|اوكي)' + W + ')?\\s*[,،:!.-]*\\s*(?:(?:بس|فقط|الكتابة|الكتابه|كتابة|كتابه|الكلام|كلمة)' + W + ')?\\s*[:：]?\\s*', 'i');
++        const TAIL_RE = /\s*(?:فقط|بس|بين\s+(?:ال)?قوسين|على\s+(?:ال)?كيك[ةه]|عليها|عليه|لو\s+سمحت|please)\s*$/i;
++        const cleanWriting = s => {
++            const quoted = s.match(/["“«']([^"”»']+)["”»']/);
++            let w = quoted ? quoted[1] : s;
++            for (let i = 0; i < 3; i++) w = w.trim().replace(LEAD_RE, '').replace(TAIL_RE, '');
++            return w.replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
++        };
++        // "نفس الكتابة اللي في الصورة"
++        const SAME_WRITING = '__same__';
++        const SAME_RE = /(نفس|زي|مثل|كما)\s*(ال)?(كتاب[ةه]|كلام|مكتوب)?\s*(اللي|الي)?\s*(في|ب)?\s*(ال)?(صور[ةه]|صوره)|^(نفسها|نفس الشي|نفس الكلام|نفس الكتابة|نفس الكتابه|same|same as (the )?photo)$/i;
++        const extractWriting = text => { const m = text.match(WRITE_RE); return m ? cleanWriting(m[1]) : null; };
++        // يضاف للوصف اللي يروح للتوليد
++        const writingNote = () => cakeWriting === null ? ''
++            : cakeWriting === SAME_WRITING ? 'Keep exactly the same writing that is on the reference cake photo.'
++            : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
++        const writingLabel = () => cakeWriting === null ? '—' : cakeWriting === SAME_WRITING ? t('same_writing') : (cakeWriting || t('no_writing'));
++        const writingReply = () => cakeWriting === SAME_WRITING ? t('same_writing_ok') : cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok');
++        const readWriting = text => {
++            const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
++            if (SAME_RE.test(short)) return SAME_WRITING;
++            if (NO_WRITING.test(short)) return '';
++            return extractWriting(text) ?? cleanWriting(text);
++        };
+         // قبل أول صورة: وصف الزبون (يروح مع الطلب حتى لو ما ولّد صورة)، والرد على سؤال "تبين أولّد؟"
+         const pendingFirst = [];
+         const firstChat = [];
+@@ -1162,14 +1196,33 @@ function showNext() {
+             if (!aiImages.length) {
+                 if (files.length) { refFiles = [...refFiles, ...files].slice(0, MAX_REFERENCES); renderRefs(); }
+                 if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + t('no_more')); keepNote(text); showNext(); return; }
++                // رد الزبون على سؤال الكتابة
++                if (askingWriting) {
++                    askingWriting = false;
++                    cakeWriting = readWriting(text);
++                    const reply = t('writing_done');
++                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
++                    renderSummary($('summary'));
++                    await thinking();
++                    bubble('assistant', reply);
++                    return;
++                }
+                 if (!pendingFirst.length) {
+                     pendingFirst.push(text === t('edit_by_refs') ? '' : text);
+                     keepNote(text);
+-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: t('ask_generate') });
++                    const found = extractWriting(text);
++                    let reply;
++                    if (found) { cakeWriting = found; reply = t('writing_done'); }
++                    else { askingWriting = true; reply = t('ask_writing'); }
++                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
++                    renderSummary($('summary'));
+                     await thinking();
+-                    bubble('assistant', t('ask_generate'));
++                    bubble('assistant', reply);
+                     return;
+                 }
++                // الزبون صحّح الكتابة ("لا قصدي بس تكتب HAPPY DAY"): نحدّثها
++                const fixed = extractWriting(text);
++                if (fixed) { cakeWriting = fixed; renderSummary($('summary')); }
+                 firstChat.push({ role: 'user', content });
+                 const typing = bubble('assistant typing', '');
+                 const started = Date.now();
+@@ -1294,6 +1347,7 @@ function renderSummary(box) {
+                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
+                 [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
+                 ...($('ai-note').value.trim() ? [[t('sum_edit'), esc($('ai-note').value.trim())]] : []),
++                [t('sum_writing'), visual('✍️', writingLabel())],
+             ];
+             box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+                 <div class="line"><dt>${t('sum_design')}</dt><dd class="design"><img src="${state.aiApproved ? state.aiImage : product.image}" alt=""></dd></div>
+diff --git a/resources/views/special-order.blade.php b/resources/views/special-order.blade.php
+index c175b95..7231ed9 100644
+--- a/resources/views/special-order.blade.php
++++ b/resources/views/special-order.blade.php
+@@ -1297,13 +1297,33 @@ function renderChatFiles() {
+                 // ما نولّد على طول: نسأل الزبون في المحادثة، والذكاء الاصطناعي يفهم رده (يبي صورة ولا يكمّل والدعم يعالج الطلب)
+                 const ASK = t('ask_generate');
+                 if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + NO_MORE); showNext(); return; }
++                // رد الزبون على سؤال الكتابة
++                if (askingWriting) {
++                    askingWriting = false;
++                    userRequests.pop();
++                    cakeWriting = readWriting(text);
++                    const reply = t('writing_done');
++                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
++                    renderSummary($('summary')); saveDraft();
++                    await thinking();
++                    bubble('assistant', reply);
++                    return;
++                }
+                 if (!pendingFirst.length) {
+                     pendingFirst.push(text === t('like_photo') ? '' : text);
+-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: ASK });
++                    const found = extractWriting(text);
++                    let reply;
++                    if (found) { cakeWriting = found; reply = t('writing_done'); }
++                    else { askingWriting = true; reply = t('ask_writing'); }
++                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
++                    renderSummary($('summary')); saveDraft();
+                     await thinking();
+-                    bubble('assistant', ASK);
++                    bubble('assistant', reply);
+                     return;
+                 }
++                // الزبون صحّح الكتابة ("لا قصدي بس تكتب HAPPY DAY"): نحدّثها
++                const fixed = extractWriting(text);
++                if (fixed) { cakeWriting = fixed; renderSummary($('summary')); }
+                 firstChat.push({ role: 'user', content });
+                 const typing = bubble('assistant typing', '');
+                 const started = Date.now();
+@@ -1343,7 +1363,7 @@ function renderChatFiles() {
+                 } else {
+                     userRequests.pop(); // "أيوه" أو "لا" مو جزء من الوصف
+                     if (answer.action === 'generate') {
+-                        const note = (answer.note || pendingFirst.filter(Boolean).join('\n')).trim();
++                        const note = [(answer.note || pendingFirst.filter(Boolean).join('\n')).trim(), writingNote()].filter(Boolean).join('\n');
+                         if (await generateFirst(note)) {
+                             chatMessages.push({ role: 'user', content: note || t('like_photo') }, { role: 'assistant', content: t('made_it') });
+                             pendingFirst.length = 0;
+@@ -1398,6 +1418,38 @@ function showNext() {
+                 $('next').classList.remove('pulse'); void $('next').offsetWidth; $('next').classList.add('pulse');
+             }, 350);
+         }
++        // الكتابة على الكيكة: الذكاء الاصطناعي يسأل الزبون وش يبي ينكتب قبل ما يسأل عن التوليد (طلب المدير)
++        let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
++        let askingWriting = false;
++        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|تكتب|تكتبي|يكتب|write)\s*(?:لي|عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
++        const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
++        // ننظّف الرد: "ايوة HAPPY DAY" = HAPPY DAY، و"بس HAPPY DAY فقط بين قوسين" = HAPPY DAY. لو فيه كلام بين علامات تنصيص ناخذه هو
++        // كلمات كاملة بس (عشان ما ينقص أول اسم مثل "إيمان")
++        const W = '(?=[\\s,،:!.-]|$)';
++        const LEAD_RE = new RegExp('^(?:لا\\s+)?(?:(?:قصدي|اقصد|أقصد|يعني)' + W + ')?\\s*(?:(?:اي+و[هةا]?|أيو[هةا]|ايوا|اه+|آه|إي+|نعم|اي|يس|yes|yeah|ok|okay|تمام|طيب|اكيد|أكيد|اوك|اوكي)' + W + ')?\\s*[,،:!.-]*\\s*(?:(?:بس|فقط|الكتابة|الكتابه|كتابة|كتابه|الكلام|كلمة)' + W + ')?\\s*[:：]?\\s*', 'i');
++        const TAIL_RE = /\s*(?:فقط|بس|بين\s+(?:ال)?قوسين|على\s+(?:ال)?كيك[ةه]|عليها|عليه|لو\s+سمحت|please)\s*$/i;
++        const cleanWriting = s => {
++            const quoted = s.match(/["“«']([^"”»']+)["”»']/);
++            let w = quoted ? quoted[1] : s;
++            for (let i = 0; i < 3; i++) w = w.trim().replace(LEAD_RE, '').replace(TAIL_RE, '');
++            return w.replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
++        };
++        // "نفس الكتابة اللي في الصورة"
++        const SAME_WRITING = '__same__';
++        const SAME_RE = /(نفس|زي|مثل|كما)\s*(ال)?(كتاب[ةه]|كلام|مكتوب)?\s*(اللي|الي)?\s*(في|ب)?\s*(ال)?(صور[ةه]|صوره)|^(نفسها|نفس الشي|نفس الكلام|نفس الكتابة|نفس الكتابه|same|same as (the )?photo)$/i;
++        const extractWriting = text => { const m = text.match(WRITE_RE); return m ? cleanWriting(m[1]) : null; };
++        // يضاف للوصف اللي يروح للتوليد
++        const writingNote = () => cakeWriting === null ? ''
++            : cakeWriting === SAME_WRITING ? 'Keep exactly the same writing that is on the reference cake photo.'
++            : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
++        const writingLabel = () => cakeWriting === null ? '—' : cakeWriting === SAME_WRITING ? t('same_writing') : (cakeWriting || t('no_writing'));
++        const writingReply = () => cakeWriting === SAME_WRITING ? t('same_writing_ok') : cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok');
++        const readWriting = text => {
++            const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
++            if (SAME_RE.test(short)) return SAME_WRITING;
++            if (NO_WRITING.test(short)) return '';
++            return extractWriting(text) ?? cleanWriting(text);
++        };
+         // الوصف (مع الصور) اللي ينتظر رد الزبون: يبي صورة بالذكاء الاصطناعي أو لا
+         const pendingFirst = [];
+         const firstChat = []; // محادثة ما قبل أول صورة (للذكاء الاصطناعي يفهم رد الزبون)
+@@ -1456,6 +1508,7 @@ function renderSummary(box) {
+                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
+                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
+                 [t('sum_desc'), escapeHtml(userRequests.join(' • ') || '—')],
++                [t('sum_writing'), visual('✍️', writingLabel())],
+                 [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
+             ];
+             const images = [];
+@@ -1517,7 +1570,7 @@ function saveDraft() {
+                         flavor: state.flavor?.id ?? null, filling: state.filling?.id ?? null,
+                         refs: await Promise.all(refFiles.map(toDataUrl)),
+                         aiImages, imageEdits, aiImage: state.aiImage, aiApproved: state.aiApproved,
+-                        chatMessages, userRequests, chatLog,
++                        chatMessages, userRequests, chatLog, cakeWriting, askingWriting,
+                     };
+                     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+                     draftFailed = false;
+@@ -1550,6 +1603,8 @@ function saveDraft() {
+                 Object.assign(imageEdits, draft.imageEdits || {});
+                 chatMessages.push(...(draft.chatMessages || []));
+                 userRequests.push(...(draft.userRequests || []));
++                if (draft.cakeWriting !== undefined) cakeWriting = draft.cakeWriting;
++                askingWriting = !!draft.askingWriting;
+                 (draft.chatLog || []).forEach(m => bubble(m.role, m.text, m.image));
+                 if (draft.aiImage) {
+                     showAiImage(draft.aiImage);
