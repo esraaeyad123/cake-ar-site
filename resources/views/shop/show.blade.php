@@ -954,7 +954,8 @@
             form.append('size', state.size.id);
             form.append('layers', state.layers);
             form.append('note', $('ai-note').value.trim());
-            if (cakeWriting) form.append('writing', cakeWriting);
+            if (cakeWriting && cakeWriting !== SAME_WRITING) form.append('writing', cakeWriting);
+            if (cakeWriting === '' || cakeWriting === SAME_WRITING) form.set('note', [$('ai-note').value.trim(), writingNote()].filter(Boolean).join('\n'));
             for (const f of await Promise.all(refFiles.map(shrink))) form.append('references[]', f);
             const job = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
             form.append('job', job);
@@ -1127,10 +1128,22 @@
         const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|write)\s*(?:عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
         const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
         const cleanWriting = s => s.trim().replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
+        // "نفس الكتابة اللي في الصورة"
+        const SAME_WRITING = '__same__';
+        const SAME_RE = /(نفس|زي|مثل|كما)\s*(ال)?(كتاب[ةه]|كلام|مكتوب)?\s*(اللي|الي)?\s*(في|ب)?\s*(ال)?(صور[ةه]|صوره)|^(نفسها|نفس الشي|نفس الكلام|نفس الكتابة|نفس الكتابه|same|same as (the )?photo)$/i;
         const extractWriting = text => { const m = text.match(WRITE_RE); return m ? cleanWriting(m[1]) : null; };
         // يضاف للوصف اللي يروح للتوليد
-        const writingNote = () => cakeWriting === null ? '' : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
-        const writingLabel = () => cakeWriting === null ? '—' : (cakeWriting || t('no_writing'));
+        const writingNote = () => cakeWriting === null ? ''
+            : cakeWriting === SAME_WRITING ? 'Keep exactly the same writing that is on the reference cake photo.'
+            : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
+        const writingLabel = () => cakeWriting === null ? '—' : cakeWriting === SAME_WRITING ? t('same_writing') : (cakeWriting || t('no_writing'));
+        const writingReply = () => cakeWriting === SAME_WRITING ? t('same_writing_ok') : cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok');
+        const readWriting = text => {
+            const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (SAME_RE.test(short)) return SAME_WRITING;
+            if (NO_WRITING.test(short)) return '';
+            return extractWriting(text) ?? cleanWriting(text);
+        };
         // قبل أول صورة: وصف الزبون (يروح مع الطلب حتى لو ما ولّد صورة)، والرد على سؤال "تبين أولّد؟"
         const pendingFirst = [];
         const firstChat = [];
@@ -1176,9 +1189,8 @@
                 // رد الزبون على سؤال الكتابة
                 if (askingWriting) {
                     askingWriting = false;
-                    const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
-                    cakeWriting = NO_WRITING.test(short) ? '' : (extractWriting(text) ?? cleanWriting(text));
-                    const reply = (cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok')) + ' ' + t('ask_generate').replace(t('clear'), '');
+                    cakeWriting = readWriting(text);
+                    const reply = writingReply() + ' ' + t('ask_generate').replace(t('clear'), '');
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary'));
                     await thinking();
@@ -1191,7 +1203,7 @@
                     const found = extractWriting(text);
                     let reply;
                     if (found) { cakeWriting = found; reply = t('writing_ok', { text: found }) + ' ' + t('ask_generate').replace(t('clear'), ''); }
-                    else { askingWriting = true; reply = t('clear') + t('ask_writing'); }
+                    else { askingWriting = true; reply = t('ask_writing'); }
                     firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
                     renderSummary($('summary'));
                     await thinking();
