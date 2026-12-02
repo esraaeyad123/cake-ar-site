@@ -5,7 +5,7 @@
 
 return [
     'common' => [
-        'ask_writing' => 'What would you like written on the cake? No writing, the same writing as in the photo, or type the words you want.',
+        'ask_writing' => 'What would you like written on the cake? ✍️',
         'same_writing_ok' => 'Great ✍️ We will keep the same writing as in the photo.',
         'same_writing' => 'Same as the photo',
         'writing_ok' => 'Great ✍️ We will write “:text”.',
