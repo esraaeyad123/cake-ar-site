@@ -5,6 +5,11 @@
 
 return [
     'common' => [
+        'ask_writing' => 'Would you like any writing on the cake? Type the exact words, or say "no writing".',
+        'writing_ok' => 'Great ✍️ We will write “:text”.',
+        'no_writing_ok' => 'Great 👍 No writing.',
+        'sum_writing' => 'Writing on the cake',
+        'no_writing' => 'No writing',
         'nav_home' => 'Home',
         'nav_shop' => 'Shop',
         'nav_special' => 'Custom order',

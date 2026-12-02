@@ -1297,11 +1297,29 @@
                 // ما نولّد على طول: نسأل الزبون في المحادثة، والذكاء الاصطناعي يفهم رده (يبي صورة ولا يكمّل والدعم يعالج الطلب)
                 const ASK = t('ask_generate');
                 if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + NO_MORE); showNext(); return; }
+                // رد الزبون على سؤال الكتابة
+                if (askingWriting) {
+                    askingWriting = false;
+                    userRequests.pop();
+                    const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
+                    cakeWriting = NO_WRITING.test(short) ? '' : (extractWriting(text) ?? cleanWriting(text));
+                    const reply = (cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok')) + ' ' + ASK.replace(t('clear'), '');
+                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
+                    renderSummary($('summary')); saveDraft();
+                    await thinking();
+                    bubble('assistant', reply);
+                    return;
+                }
                 if (!pendingFirst.length) {
                     pendingFirst.push(text === t('like_photo') ? '' : text);
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: ASK });
+                    const found = extractWriting(text);
+                    let reply;
+                    if (found) { cakeWriting = found; reply = t('writing_ok', { text: found }) + ' ' + ASK.replace(t('clear'), ''); }
+                    else { askingWriting = true; reply = t('clear') + t('ask_writing'); }
+                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
+                    renderSummary($('summary')); saveDraft();
                     await thinking();
-                    bubble('assistant', ASK);
+                    bubble('assistant', reply);
                     return;
                 }
                 firstChat.push({ role: 'user', content });
@@ -1343,7 +1361,7 @@
                 } else {
                     userRequests.pop(); // "أيوه" أو "لا" مو جزء من الوصف
                     if (answer.action === 'generate') {
-                        const note = (answer.note || pendingFirst.filter(Boolean).join('\n')).trim();
+                        const note = [(answer.note || pendingFirst.filter(Boolean).join('\n')).trim(), writingNote()].filter(Boolean).join('\n');
                         if (await generateFirst(note)) {
                             chatMessages.push({ role: 'user', content: note || t('like_photo') }, { role: 'assistant', content: t('made_it') });
                             pendingFirst.length = 0;
@@ -1398,6 +1416,16 @@
                 $('next').classList.remove('pulse'); void $('next').offsetWidth; $('next').classList.add('pulse');
             }, 350);
         }
+        // الكتابة على الكيكة: الذكاء الاصطناعي يسأل الزبون وش يبي ينكتب قبل ما يسأل عن التوليد (طلب المدير)
+        let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
+        let askingWriting = false;
+        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|write)\s*(?:عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
+        const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
+        const cleanWriting = s => s.trim().replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
+        const extractWriting = text => { const m = text.match(WRITE_RE); return m ? cleanWriting(m[1]) : null; };
+        // يضاف للوصف اللي يروح للتوليد
+        const writingNote = () => cakeWriting === null ? '' : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
+        const writingLabel = () => cakeWriting === null ? '—' : (cakeWriting || t('no_writing'));
         // الوصف (مع الصور) اللي ينتظر رد الزبون: يبي صورة بالذكاء الاصطناعي أو لا
         const pendingFirst = [];
         const firstChat = []; // محادثة ما قبل أول صورة (للذكاء الاصطناعي يفهم رد الزبون)
@@ -1456,6 +1484,7 @@
                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
                 [t('sum_desc'), escapeHtml(userRequests.join(' • ') || '—')],
+                [t('sum_writing'), visual('✍️', writingLabel())],
                 [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
             ];
             const images = [];
@@ -1517,7 +1546,7 @@
                         flavor: state.flavor?.id ?? null, filling: state.filling?.id ?? null,
                         refs: await Promise.all(refFiles.map(toDataUrl)),
                         aiImages, imageEdits, aiImage: state.aiImage, aiApproved: state.aiApproved,
-                        chatMessages, userRequests, chatLog,
+                        chatMessages, userRequests, chatLog, cakeWriting, askingWriting,
                     };
                     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
                     draftFailed = false;
@@ -1550,6 +1579,8 @@
                 Object.assign(imageEdits, draft.imageEdits || {});
                 chatMessages.push(...(draft.chatMessages || []));
                 userRequests.push(...(draft.userRequests || []));
+                if (draft.cakeWriting !== undefined) cakeWriting = draft.cakeWriting;
+                askingWriting = !!draft.askingWriting;
                 (draft.chatLog || []).forEach(m => bubble(m.role, m.text, m.image));
                 if (draft.aiImage) {
                     showAiImage(draft.aiImage);

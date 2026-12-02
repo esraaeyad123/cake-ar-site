@@ -954,6 +954,7 @@
             form.append('size', state.size.id);
             form.append('layers', state.layers);
             form.append('note', $('ai-note').value.trim());
+            if (cakeWriting) form.append('writing', cakeWriting);
             for (const f of await Promise.all(refFiles.map(shrink))) form.append('references[]', f);
             const job = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
             form.append('job', job);
@@ -1120,6 +1121,16 @@
             renderChatFiles();
         });
 
+        // الكتابة على الكيكة: الذكاء الاصطناعي يسأل الزبون وش يبي ينكتب قبل ما يسأل عن التوليد (طلب المدير)
+        let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
+        let askingWriting = false;
+        const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|write)\s*(?:عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
+        const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
+        const cleanWriting = s => s.trim().replace(/^[«"“'(]+|[»"”')]+$/g, '').trim();
+        const extractWriting = text => { const m = text.match(WRITE_RE); return m ? cleanWriting(m[1]) : null; };
+        // يضاف للوصف اللي يروح للتوليد
+        const writingNote = () => cakeWriting === null ? '' : cakeWriting ? `Write exactly this text on the cake: "${cakeWriting}".` : 'No writing on the cake.';
+        const writingLabel = () => cakeWriting === null ? '—' : (cakeWriting || t('no_writing'));
         // قبل أول صورة: وصف الزبون (يروح مع الطلب حتى لو ما ولّد صورة)، والرد على سؤال "تبين أولّد؟"
         const pendingFirst = [];
         const firstChat = [];
@@ -1162,12 +1173,29 @@
             if (!aiImages.length) {
                 if (files.length) { refFiles = [...refFiles, ...files].slice(0, MAX_REFERENCES); renderRefs(); }
                 if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + t('no_more')); keepNote(text); showNext(); return; }
+                // رد الزبون على سؤال الكتابة
+                if (askingWriting) {
+                    askingWriting = false;
+                    const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
+                    cakeWriting = NO_WRITING.test(short) ? '' : (extractWriting(text) ?? cleanWriting(text));
+                    const reply = (cakeWriting ? t('writing_ok', { text: cakeWriting }) : t('no_writing_ok')) + ' ' + t('ask_generate').replace(t('clear'), '');
+                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
+                    renderSummary($('summary'));
+                    await thinking();
+                    bubble('assistant', reply);
+                    return;
+                }
                 if (!pendingFirst.length) {
                     pendingFirst.push(text === t('edit_by_refs') ? '' : text);
                     keepNote(text);
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: t('ask_generate') });
+                    const found = extractWriting(text);
+                    let reply;
+                    if (found) { cakeWriting = found; reply = t('writing_ok', { text: found }) + ' ' + t('ask_generate').replace(t('clear'), ''); }
+                    else { askingWriting = true; reply = t('clear') + t('ask_writing'); }
+                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
+                    renderSummary($('summary'));
                     await thinking();
-                    bubble('assistant', t('ask_generate'));
+                    bubble('assistant', reply);
                     return;
                 }
                 firstChat.push({ role: 'user', content });
@@ -1294,6 +1322,7 @@
                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
                 [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
                 ...($('ai-note').value.trim() ? [[t('sum_edit'), esc($('ai-note').value.trim())]] : []),
+                [t('sum_writing'), visual('✍️', writingLabel())],
             ];
             box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
                 <div class="line"><dt>${t('sum_design')}</dt><dd class="design"><img src="${state.aiApproved ? state.aiImage : product.image}" alt=""></dd></div>

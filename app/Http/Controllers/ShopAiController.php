@@ -42,7 +42,7 @@ class ShopAiController extends Controller
         $data = $request->validate([
             'shape' => ['required', 'in:'.implode(',', array_keys(self::OUTLINES))],
             'note' => ['nullable', 'string', 'max:500'],
-            'writing' => ['nullable', 'string', 'max:40'],
+            'writing' => ['nullable', 'string', 'max:100'],
             'shape_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'size' => ['required', 'integer'],
             'layers' => ['required', 'integer', 'between:1,4'],
