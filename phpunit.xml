@@ -19,6 +19,11 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- الاختبارات مكتوبة على حد 5 صور و30 رسالة، ما تعتمد على .env -->
+        <env name="SPECIAL_ORDER_AI_LIMIT" value="5"/>
+        <env name="SPECIAL_ORDER_CHAT_LIMIT" value="30"/>
+        <env name="SHOP_AI_LIMIT" value="5"/>
+        <env name="SHOP_CHAT_LIMIT" value="30"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
