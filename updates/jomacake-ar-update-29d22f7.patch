@@ -1,0 +1,41 @@
+diff --git a/resources/views/shop/show.blade.php b/resources/views/shop/show.blade.php
+index 9a5ed9e..8540dd8 100644
+--- a/resources/views/shop/show.blade.php
++++ b/resources/views/shop/show.blade.php
+@@ -1345,9 +1345,9 @@ function renderSummary(box) {
+                 ...(shape() === 'cone' ? [] : [[t('sum_layers'), visual(layersPic(state.layers), t('layers_n', { n: state.layers }))]]),
+                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
+                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
+-                [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
++                [t('sum_date'), esc($('delivery-date').value || '—')],
+                 ...($('ai-note').value.trim() ? [[t('sum_edit'), esc($('ai-note').value.trim())]] : []),
+-                [t('sum_writing'), visual('✍️', writingLabel())],
++                [t('sum_writing'), esc(writingLabel())],
+             ];
+             box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+                 <div class="line"><dt>${t('sum_design')}</dt><dd class="design"><img src="${state.aiApproved ? state.aiImage : product.image}" alt=""></dd></div>
+diff --git a/resources/views/special-order.blade.php b/resources/views/special-order.blade.php
+index 7231ed9..4296579 100644
+--- a/resources/views/special-order.blade.php
++++ b/resources/views/special-order.blade.php
+@@ -242,7 +242,8 @@
+         .bubble .refs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+         .bubble .refs img { width: 56px; height: 56px; border-radius: 8px; margin: 0; border: 1px solid rgba(255,255,255,.6); cursor: default; }
+         /* فوق: مشبك الإرفاق والصورة المولّدة مكان المجسم، و"شاهد على طاولتك" على الصورة */
+-        .step-shape .price-card, .step-shape .spec-bar { display: none; }
++        /* قسم الشكل: بدون السعر، والدلالات (الطبقات، المقاس، الأشخاص، الأدوار) ثابتة مثل باقي الأقسام */
++        .step-shape .price-card { display: none; }
+         .top-view { position: absolute; inset: 0; z-index: 2; background: var(--bg); border: none; width: 100%; }
+         .top-view[hidden] { display: none; }
+         /* إرفاق الصور (مثل تصميم المدير): قبل = مربع منقّط، بعد = صور بولارويد فوق بعض وزر "إضافة صورة" */
+@@ -1508,8 +1509,8 @@ function renderSummary(box) {
+                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
+                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
+                 [t('sum_desc'), escapeHtml(userRequests.join(' • ') || '—')],
+-                [t('sum_writing'), visual('✍️', writingLabel())],
+-                [t('sum_date'), visual('📅', $('delivery-date').value || '—')],
++                [t('sum_writing'), escapeHtml(writingLabel())],
++                [t('sum_date'), escapeHtml($('delivery-date').value || '—')],
+             ];
+             const images = [];
+             if (state.aiImage && state.aiApproved) images.push(`<figure><img src="${state.aiImage}" alt=""><div>${t('ai_design')}</div></figure>`);
