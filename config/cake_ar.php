@@ -67,9 +67,21 @@ return [
         ],
     ],
 
-
     // تعليمات الذكاء الاصطناعي للصور: simple = قصيرة مثل ChatGPT (تركّز على صورة الزبون والشكل)،
     // strict = القديمة الطويلة (أسلوب جوماكيك، الزاوية، القواعد). التبديل من .env: AI_PROMPT_STYLE=strict
     'prompt_style' => env('AI_PROMPT_STYLE', 'simple'),
+
+    // موجز طلبات المطبخ (/kitchen): من API لوحة تحكم جوماكيك (يحتاج توكن أدمن).
+    // التوكن أو الإيميل وكلمة السر في .env على السيرفر بس، ما ينرسلون لأحد.
+    'kitchen' => [
+        'api_url' => env('JOMACAKE_ADMIN_API_URL', 'https://jomacake.com/api/admin/v1'),
+        'token' => env('JOMACAKE_ADMIN_TOKEN'),
+        'email' => env('JOMACAKE_ADMIN_EMAIL'),
+        'password' => env('JOMACAKE_ADMIN_PASSWORD'),
+        // لو انحط: الصفحة تفتح بس بـ /kitchen?key=... (مرة وحدة، وبعدها تنحفظ في الجلسة)
+        'page_key' => env('KITCHEN_PAGE_KEY'),
+        'timezone' => 'Asia/Riyadh',
+        'sizes' => ['4', '6', '8', '10'], // أعمدة ثابتة حتى لو ما فيها طلبات
+    ],
 
 ];
