@@ -50,3 +50,8 @@ Route::post('/products/{id}/ai/edit', [\App\Http\Controllers\ShopAiController::c
 Route::get('/products/ai/{job}', [\App\Http\Controllers\ShopAiController::class, 'status'])
     ->middleware('throttle:60,1')
     ->name('shop.ai.status');
+
+// موجز طلبات المطبخ: جدول اليوم (المقاسات × الحشوات) من API لوحة تحكم جوماكيك، مع طباعة / PDF
+Route::get('/kitchen', [\App\Http\Controllers\KitchenController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('kitchen.show');
