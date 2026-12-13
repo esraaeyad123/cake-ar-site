@@ -21,6 +21,27 @@ class KitchenSummary
 
     public const OTHER = 'other';
 
+    /** ألوان الكيك بأدوار (واضحة ومختلفة عن بعض، وتنطبع) */
+    public const TIER_COLORS = ['#D4537E', '#2F7D6D', '#C07A12', '#4C5FB5', '#8E44AD', '#B23A3A', '#2C8BB5', '#6B7A1F'];
+
+    /** ألوان الكريمة اللي تجي في اسم الحشوة: النمط => [اللون، الاسم بالعربي والإنجليزي] */
+    public const CREAM_COLORS = [
+        'سماوي|light ?blue|sky' => ['hex' => '#8FD3F4', 'ar' => 'سماوي', 'en' => 'Sky blue'],
+        'ازرق|أزرق|blue' => ['hex' => '#3A7BD5', 'ar' => 'أزرق', 'en' => 'Blue'],
+        'وردي|زهري|بينك|pink' => ['hex' => '#F2A7C3', 'ar' => 'وردي', 'en' => 'Pink'],
+        'احمر|أحمر|red' => ['hex' => '#D0313D', 'ar' => 'أحمر', 'en' => 'Red'],
+        'اخضر|أخضر|green' => ['hex' => '#4CAF6A', 'ar' => 'أخضر', 'en' => 'Green'],
+        'اصفر|أصفر|yellow' => ['hex' => '#F5D33D', 'ar' => 'أصفر', 'en' => 'Yellow'],
+        'بنفسجي|موف|ليلكي|purple|lilac' => ['hex' => '#9B6FD0', 'ar' => 'بنفسجي', 'en' => 'Purple'],
+        'برتقالي|orange' => ['hex' => '#F08A2C', 'ar' => 'برتقالي', 'en' => 'Orange'],
+        'ذهبي|gold' => ['hex' => '#D4AF37', 'ar' => 'ذهبي', 'en' => 'Gold'],
+        'فضي|silver' => ['hex' => '#B8BEC6', 'ar' => 'فضي', 'en' => 'Silver'],
+        'اسود|أسود|black' => ['hex' => '#222222', 'ar' => 'أسود', 'en' => 'Black'],
+        'بيج|beige' => ['hex' => '#E8D5B5', 'ar' => 'بيج', 'en' => 'Beige'],
+        'بني|brown' => ['hex' => '#7B4A2D', 'ar' => 'بني', 'en' => 'Brown'],
+        'ابيض|أبيض|white' => ['hex' => '#FFFFFF', 'ar' => 'أبيض', 'en' => 'White'],
+    ];
+
     /**
      * الجدول جاهز للعرض: الحشوات صفوف، والمقاسات (كل مقاس فانيلا وشوكولاتة) أعمدة
      */
@@ -90,6 +111,14 @@ class KitchenSummary
             }
         }
 
+        // كل كيكة بأدوار لها لون: نفس اللون في كل الأعمدة = نفس الكيكة
+        $tierColors = [];
+        $ids = array_keys($tiers);
+        sort($ids);
+        foreach ($ids as $i => $id) {
+            $tierColors[$id] = $i % count(self::TIER_COLORS);
+        }
+
         $sizes = config('cake_ar.kitchen.sizes');
         $flavors = [self::VANILLA, self::CHOCOLATE];
         $table = [];
@@ -109,9 +138,11 @@ class KitchenSummary
             $orders = array_map(fn ($id) => [
                 'id' => $id,
                 'tier' => isset($tiers[$id]) ? (array_search((int) ($item['inch'] ?? 0), $tiers[$id], true) + 1).'/'.count($tiers[$id]) : null,
+                'color' => isset($tierColors[$id]) ? self::TIER_COLORS[$tierColors[$id]] : null,
             ], $item['orders']);
 
             $table[$rowKey]['filling'] = $filling;
+            $table[$rowKey]['cream'] = $this->creamColor($filling);
             $table[$rowKey]['cells'][$inch][$group][] = [
                 'layers' => $item['layers'],
                 'shape' => $item['shape'],
@@ -183,6 +214,23 @@ class KitchenSummary
             'orders' => count($orderInches),
             'tiered' => count($tiers),
         ];
+    }
+
+    /**
+     * لون الكريمة من اسم الحشوة، مثل "ويب كريم ساده (ازرق)": نقطة بلونه جنب الحشوة وطبقات بنفس اللون
+     */
+    private function creamColor(?string $filling): ?array
+    {
+        if (! $filling) {
+            return null;
+        }
+        foreach (self::CREAM_COLORS as $pattern => $color) {
+            if (preg_match('/'.$pattern.'/iu', $filling)) {
+                return $color;
+            }
+        }
+
+        return null;
     }
 
     /**

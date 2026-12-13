@@ -44,7 +44,7 @@ class KitchenTest extends TestCase
             ]]),
             self::API.'/cake-items/flavor*' => Http::response([$item(311, 'فانيلا', 'Vanilla'), $item(314, 'شوكولاته', 'Chocolate')]),
             self::API.'/cake-items/stuffing*' => Http::response([
-                $item(312, 'ويب كريم مع نوتيلا', 'Nutella'), $item(322, 'ويب كريم مع فراوله', 'Strawberry'), $item(44, 'كراميل', 'Caramel'),
+                $item(312, 'ويب كريم مع نوتيلا', 'Nutella'), $item(322, 'ويب كريم مع فراوله', 'Strawberry'), $item(44, 'كراميل', 'Caramel'), $item(500, 'ويب كريم ساده (ازرق)', 'Plain cream (blue)'),
             ]),
         ]);
     }
@@ -74,8 +74,10 @@ class KitchenTest extends TestCase
         $four = $strawberry['cells']['4']['vanilla'];
         $this->assertSame(2, $four[0]['layers']);
         $this->assertSame(3, $four[0]['extra']);
-        $this->assertSame([['id' => 3133, 'tier' => '3/3']], $four[1]['orders']);
-        $this->assertSame([['id' => 3149, 'tier' => null]], array_slice($strawberry['cells']['6']['vanilla'][0]['orders'], 1));
+        // 3125 و 3133 بأدوار: كل وحدة لها لون، ونفس اللون في كل أعمدتها
+        $this->assertSame([['id' => 3133, 'tier' => '3/3', 'color' => '#2F7D6D']], $four[1]['orders']);
+        $this->assertSame([['id' => 3149, 'tier' => null, 'color' => null]], array_slice($strawberry['cells']['6']['vanilla'][0]['orders'], 1));
+        $this->assertSame('#2F7D6D', $strawberry['cells']['8']['vanilla'][0]['orders'][0]['color']);
         $this->assertSame('1/3', $strawberry['cells']['8']['vanilla'][0]['orders'][0]['tier']);
 
         $caramel = collect($summary['rows'])->firstWhere('filling', 'كراميل');
@@ -158,5 +160,16 @@ class KitchenTest extends TestCase
         $response = $this->get('/kitchen?date=hello')->assertOk();
 
         $this->assertSame(now('Asia/Riyadh')->toDateString(), $response->viewData('date')->toDateString());
+    }
+
+    public function test_cream_colour_from_the_filling_name(): void
+    {
+        $this->fake([
+            ['size_id' => '9', 'flavor_id' => '311', 'stuffing_id' => '500', 'layer_id' => '2', 'quantity' => 1, 'order_ids' => [3158]],
+        ]);
+
+        $response = $this->get('/kitchen?date=2026-12-10')->assertOk()->assertSee('أزرق')->assertSee('fill="#3A7BD5"', false);
+
+        $this->assertSame('#3A7BD5', $response->viewData('summary')['rows'][0]['cream']['hex']);
     }
 }

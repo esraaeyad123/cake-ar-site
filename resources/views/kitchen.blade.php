@@ -72,7 +72,12 @@
         .shape-txt { font-size: 10px; font-weight: 800; border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; }
         .ords { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; }
         .ord { font-size: 13px; font-weight: 900; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .ord small { display: inline-block; margin-inline-start: 2px; font-size: 9px; font-weight: 800; color: #fff; background: var(--pink); border-radius: 5px; padding: 0 3px; vertical-align: 2px; }
+        .ord small { display: inline-block; margin-inline-start: 2px; font-size: 9px; font-weight: 800; color: #fff; background: var(--tc, var(--pink)); border-radius: 5px; padding: 0 3px; vertical-align: 2px; }
+        /* الكيكة بأدوار: الرقم داخل إطار بلونها، نفس اللون في كل أعمدة أدوارها */
+        .ord.tiered { color: var(--tc); border: 2px solid var(--tc); border-radius: 8px; padding: 0 4px 0 3px; background: #fff; }
+        .cream { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11px; font-weight: 800; color: var(--muted); }
+        .cream i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); }
+        tbody th.fill .cream { display: flex; }
 
         .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12px; color: var(--muted); font-weight: 600; }
         .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -96,17 +101,20 @@
 <body>
 @php
     // أيقونة الطبقات: خط لكل طبقة (مثل ≡ في الورقة القديمة)
-    $layersIcon = function ($n) {
+    $layersIcon = function ($n, $cream = null) {
         if (! $n) {
             return '<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><rect x="2" y="3" width="18" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/></svg>';
         }
         $n = min($n, 7);
-        $gap = 3.2;
+        // لون الكريمة (لو في اسم الحشوة): الطبقات تتلون فيه بحد غامق عشان تبان حتى الأبيض
+        $gap = $cream ? 4.4 : 3.2;
         $h = $n * $gap + 4;
         $bars = '';
         for ($i = 0; $i < $n; $i++) {
             $y = 2 + $i * $gap;
-            $bars .= '<rect x="2" y="'.$y.'" width="18" height="2" rx="1" fill="currentColor"/>';
+            $bars .= $cream
+                ? '<rect x="2" y="'.$y.'" width="18" height="3.2" rx="1.2" fill="'.e($cream).'" stroke="#4B1528" stroke-width=".8"/>'
+                : '<rect x="2" y="'.$y.'" width="18" height="2" rx="1" fill="currentColor"/>';
         }
 
         return '<svg width="22" height="'.$h.'" viewBox="0 0 22 '.$h.'" aria-hidden="true">'.$bars.'</svg>';
@@ -188,7 +196,12 @@
                 <tbody>
                     @foreach ($summary['rows'] as $row)
                         <tr>
-                            <th class="fill" scope="row">{{ $row['filling'] ?? $t('no_filling') }}</th>
+                            <th class="fill" scope="row">
+                                {{ $row['filling'] ?? $t('no_filling') }}
+                                @if ($row['cream'])
+                                    <span class="cream" title="{{ $t('cream') }}"><i style="background: {{ $row['cream']['hex'] }}"></i>{{ $row['cream'][app()->getLocale()] }}</span>
+                                @endif
+                            </th>
                             @foreach ($summary['sizes'] as $size)
                                 @foreach ($summary['flavors'] as $i => $flavor)
                                     @php($entries = $row['cells'][$size][$flavor] ?? [])
@@ -197,7 +210,7 @@
                                             <div class="entry">
                                                 <div class="icons" title="{{ $entry['layers'] ? ($entry['layers'] == 1 ? $t('layer', ['n' => 1]) : $t('layers', ['n' => $entry['layers']])) : $t('layers_unknown') }}">
                                                     {!! $shapeIcon($entry['shape']) !!}
-                                                    {!! $layersIcon($entry['layers']) !!}
+                                                    {!! $layersIcon($entry['layers'], $row['cream']['hex'] ?? null) !!}
                                                     @if ($entry['extra'])
                                                         <span class="x">×{{ $entry['extra'] }}</span>
                                                     @endif
@@ -207,7 +220,7 @@
                                                 @endif
                                                 <div class="ords">
                                                     @foreach ($entry['orders'] as $order)
-                                                        <span class="ord" @if ($order['tier']) title="{{ $t('tier', ['tier' => $order['tier']]) }}" @endif>{{ $order['id'] }}@if ($order['tier'])<small>{{ $order['tier'] }}</small>@endif</span>
+                                                        <span class="ord {{ $order['color'] ? 'tiered' : '' }}" @if ($order['color']) style="--tc: {{ $order['color'] }}" @endif @if ($order['tier']) title="{{ $t('tier', ['tier' => $order['tier']]) }}" @endif>{{ $order['id'] }}@if ($order['tier'])<small>{{ $order['tier'] }}</small>@endif</span>
                                                     @endforeach
                                                 </div>
                                             </div>
@@ -243,7 +256,11 @@
         <div class="legend">
             <span>{!! $layersIcon(3) !!} {{ $t('legend_layers') }}</span>
             @if ($summary['tiered'])
-                <span><span class="ord">3133<small>1/3</small></span> {{ $t('legend_tier') }}</span>
+                <span><span class="ord tiered" style="--tc: {{ \App\Services\KitchenSummary::TIER_COLORS[0] }}">3133<small>1/3</small></span> {{ $t('legend_tier') }}</span>
+                <span>{{ $t('legend_tier_color') }}</span>
+            @endif
+            @if (collect($summary['rows'])->pluck('cream')->filter()->isNotEmpty())
+                <span><span class="cream"><i style="background: #3A7BD5"></i></span> {{ $t('legend_cream') }}</span>
             @endif
         </div>
     @endif
