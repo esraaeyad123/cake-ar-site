@@ -531,6 +531,8 @@ class SpecialOrderTest extends TestCase
             ->assertJsonPath('writing', '');
 
         Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', 'WRITING ON THE CAKE so far: not known yet'));
+        // أسلوب سعودي دايمًا (مو شامي ولا فصحى)
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', 'ALWAYS use friendly Saudi'));
     }
 
     public function test_first_step_knows_the_writing_already_chosen(): void
