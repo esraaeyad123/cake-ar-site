@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Services\SimplePrompt;
+use App\Services\SpecialOrderOptions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Http;
@@ -184,7 +186,7 @@ class SpecialOrderTest extends TestCase
 
     public function test_simple_edit_prompt_applies_the_change_and_does_not_freeze_decorations(): void
     {
-        $prompt = \App\Services\SimplePrompt::edit('perfectly ROUND', 'round, 1 tier, 6 inches', 'a square board', 'Make all the ribbons white.', [], false);
+        $prompt = SimplePrompt::edit('perfectly ROUND', 'round, 1 tier, 6 inches', 'a square board', 'Make all the ribbons white.', [], false);
 
         // كان "خل الزينة زي ما هي" يمنع تغيير لون الشرايط
         $this->assertStringContainsString('Apply this change clearly and completely', $prompt);
@@ -503,6 +505,56 @@ class SpecialOrderTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', '"generate"|"skip"|"ask"'));
     }
 
+    public function test_first_step_understands_no_writing_in_any_wording(): void
+    {
+        Http::fake(['api.openai.com/v1/chat/completions' => $this->chatReply([
+            'reply' => 'تمام، بدون كتابة 👍 تبين أولّد لك صورة الكيكة الحين؟',
+            'action' => 'ask',
+            'note' => '',
+            'writing_status' => 'none',
+            'writing' => 'مش حابة تكون كتابة',
+        ])]);
+
+        $this->postJson('/special-order/ai/chat', [
+            'shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain', 'stage' => 'first',
+            'writing_state' => 'unknown',
+            'messages' => [
+                ['role' => 'user', 'content' => 'زي الصورة [أرفقت 1 صور للتوضيح]'],
+                ['role' => 'assistant', 'content' => 'وش حابة تكون الكتابة على الكيكة؟'],
+                ['role' => 'user', 'content' => 'مش حابة تكون كتابة'],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonPath('action', 'ask')
+            ->assertJsonPath('writing_status', 'none')
+            // ما نكتب جملة الرفض على الكيكة
+            ->assertJsonPath('writing', '');
+
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', 'WRITING ON THE CAKE so far: not known yet'));
+    }
+
+    public function test_first_step_knows_the_writing_already_chosen(): void
+    {
+        Http::fake(['api.openai.com/v1/chat/completions' => $this->chatReply([
+            'reply' => 'تمام، أجهزها لك الحين',
+            'action' => 'generate',
+            'note' => '',
+            'writing_status' => 'text',
+            'writing' => '"Happy Day"',
+        ])]);
+
+        $this->postJson('/special-order/ai/chat', [
+            'shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain', 'stage' => 'first',
+            'writing_state' => 'text', 'writing' => 'Happy Day',
+            'messages' => [['role' => 'user', 'content' => 'ايوه']],
+        ])
+            ->assertOk()
+            ->assertJsonPath('writing_status', 'text')
+            ->assertJsonPath('writing', 'Happy Day');
+
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', 'WRITING ON THE CAKE so far: exactly "Happy Day"'));
+    }
+
     public function test_chat_has_a_message_limit(): void
     {
         config(['special_order.chat_limit' => 1]);
@@ -563,7 +615,7 @@ class SpecialOrderTest extends TestCase
             self::API.'/cake-items/stuffing*' => Http::response([$item(322, 'ويب كريم مع فراوله'), $item(321, 'ويب كريم مع فراوله')]),
         ]);
 
-        $options = app(\App\Services\SpecialOrderOptions::class)->all();
+        $options = app(SpecialOrderOptions::class)->all();
 
         $this->assertCount(1, $options['fillings']);
         // يبقى اللي له سعر
@@ -593,4 +645,3 @@ class SpecialOrderTest extends TestCase
         $this->get('/special-order')->assertSee("{ key: 'square', name: ", false)->assertSee("{ key: 'rectangle', name: ", false);
     }
 }
-
