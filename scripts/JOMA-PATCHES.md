@@ -12,6 +12,7 @@
 | 1 | المحادثة الأولى: سؤال الكتابة ثم "حابة أولّد لك الصورة؟" بدون تكرار | `joma-first-chat-patch.php` | `index.php.before-first-chat-20261220-091442` |
 | 2 | خانة كتابة رفيعة و + جنبها، إرسال من الكيبورد، فقاعة التفكير | `joma-chat-look-patch.php` | `index.php.before-chat-look-20261220-123309` |
 | 3 | ألوان صفحتنا (خلفية #FCF5F7) لمحتوى الطلب الخاص | `joma-colors-patch.php` | `index.php.before-colors-20261220-124203` |
+| 4 | زر AR في كل الخطوات، ويفتح AR مباشرة لو الجوال يدعم | `joma-ar-patch.php` | `index.php.before-ar-20261220-125947` |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
@@ -23,16 +24,18 @@
 cd /home/jomawqgx/public_html/jomacake/special-order
 ```
 
-- إلغاء الألوان بس:
+- إلغاء زر AR بس:
+  `cp index.php.before-ar-20261220-125947 index.php`
+- إلغاء زر AR والألوان:
   `cp index.php.before-colors-20261220-124203 index.php`
-- إلغاء الألوان وخانة الكتابة:
+- إلغاء زر AR والألوان وخانة الكتابة:
   `cp index.php.before-chat-look-20261220-123309 index.php`
-- إلغاء التعديلات الثلاثة:
+- إلغاء التعديلات الأربعة:
   `cp index.php.before-first-chat-20261220-091442 index.php`
 - الرجوع للأصلي تمامًا:
   `cp index.php.bak-20261220 index.php`
 
-بعد أي رجوع، تقدرين تعيدين أي تعديل بتشغيل سكربته بالترتيب (1 ثم 2 ثم 3):
+بعد أي رجوع، تقدرين تعيدين أي تعديل بتشغيل سكربته بالترتيب (1 ثم 2 ثم 3 ثم 4):
 `php /home/jomawqgx/apps/jomacake-ar/scripts/<اسم السكربت>`
 
 ## ملاحظة لعوض
