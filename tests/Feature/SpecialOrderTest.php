@@ -555,6 +555,25 @@ class SpecialOrderTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'] ?? '', 'WRITING ON THE CAKE so far: exactly "Happy Day"'));
     }
 
+    public function test_first_step_puts_the_writing_in_the_note_for_the_jomacake_page(): void
+    {
+        Http::fake(['api.openai.com/v1/chat/completions' => $this->chatReply([
+            'reply' => 'تمام، أجهزها لك الحين',
+            'action' => 'generate',
+            'note' => 'زي الصورة بس وردي',
+            'writing_status' => 'none',
+            'writing' => '',
+        ])]);
+
+        // بدون writing_state: مثل صفحة jomacake.com
+        $this->postJson('/special-order/ai/chat', [
+            'shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain', 'stage' => 'first',
+            'messages' => [['role' => 'user', 'content' => 'ايوه']],
+        ])
+            ->assertOk()
+            ->assertJsonPath('note', 'زي الصورة بس وردي • بدون كتابة على الكيكة');
+    }
+
     public function test_chat_has_a_message_limit(): void
     {
         config(['special_order.chat_limit' => 1]);

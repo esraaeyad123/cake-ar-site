@@ -16,6 +16,7 @@
 | 5 | تكملة الألوان: التبويبات وخطوة الشكل (كانت بيج) | `joma-colors2-patch.php` | `index.php.before-colors2-20261220-131404` |
 | 6 | أيقونات الملخص (الأدوار والحجم) وردي بدل الأسود | `joma-summary-icons-patch.php` | `index.php.before-summary-icons-20261220-132058` |
 | 7 | خانة تاريخ الاستلام بعرض الكرت (كانت تطلع برا) | `joma-date-box-patch.php` | `index.php.before-date-box-20261220-132918` |
+| 8 | المحادثة قبل أول صورة بالذكاء الاصطناعي: يفهم الكتابة بأي صيغة، والنقاط بس وقت التفكير | `joma-ai-first-chat-patch.php` | (يطبعها السكربت: `index.php.before-ai-first-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
