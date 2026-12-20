@@ -17,6 +17,7 @@
 | 6 | أيقونات الملخص (الأدوار والحجم) وردي بدل الأسود | `joma-summary-icons-patch.php` | `index.php.before-summary-icons-20261220-132058` |
 | 7 | خانة تاريخ الاستلام بعرض الكرت (كانت تطلع برا) | `joma-date-box-patch.php` | `index.php.before-date-box-20261220-132918` |
 | 8 | المحادثة قبل أول صورة بالذكاء الاصطناعي: يفهم الكتابة بأي صيغة، والنقاط بس وقت التفكير | `joma-ai-first-chat-patch.php` | `index.php.before-ai-first-20261220-153918` |
+| 9 | تنقل حر بين الأقسام (النكهة والحشوة قبل الصورة)، والصورة تنطلب وقت الإرسال | `joma-free-tabs-patch.php` | (يطبعها السكربت: `index.php.before-free-tabs-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
