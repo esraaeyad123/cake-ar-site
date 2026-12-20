@@ -15,6 +15,7 @@
 | 4 | زر AR في كل الخطوات، ويفتح AR مباشرة لو الجوال يدعم | `joma-ar-patch.php` | `index.php.before-ar-20261220-125947` |
 | 5 | تكملة الألوان: التبويبات وخطوة الشكل (كانت بيج) | `joma-colors2-patch.php` | `index.php.before-colors2-20261220-131404` |
 | 6 | أيقونات الملخص (الأدوار والحجم) وردي بدل الأسود | `joma-summary-icons-patch.php` | `index.php.before-summary-icons-20261220-132058` |
+| 7 | خانة تاريخ الاستلام بعرض الكرت (كانت تطلع برا) | `joma-date-box-patch.php` | يتسجّل بعد التشغيل |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
