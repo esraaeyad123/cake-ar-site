@@ -14,6 +14,7 @@
 | 3 | ألوان صفحتنا (خلفية #FCF5F7) لمحتوى الطلب الخاص | `joma-colors-patch.php` | `index.php.before-colors-20261220-124203` |
 | 4 | زر AR في كل الخطوات، ويفتح AR مباشرة لو الجوال يدعم | `joma-ar-patch.php` | `index.php.before-ar-20261220-125947` |
 | 5 | تكملة الألوان: التبويبات وخطوة الشكل (كانت بيج) | `joma-colors2-patch.php` | `index.php.before-colors2-20261220-131404` |
+| 6 | أيقونات الملخص (الأدوار والحجم) وردي بدل الأسود | `joma-summary-icons-patch.php` | يتسجّل بعد التشغيل |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
