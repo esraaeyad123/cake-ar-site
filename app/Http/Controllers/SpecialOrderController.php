@@ -223,7 +223,24 @@ class SpecialOrderController extends Controller
 
         Cache::increment($this->chatKey());
 
+        // صفحة jomacake.com ما ترسل حالة الكتابة ولا تقرأها: نحط الكتابة اللي فهمها الذكاء الاصطناعي في الوصف نفسه
+        if (($data['stage'] ?? null) === 'first' && ! $request->has('writing_state')) {
+            $answer['note'] = $this->noteWithWriting($answer);
+        }
+
         return response()->json($answer);
+    }
+
+    private function noteWithWriting(array $answer): string
+    {
+        $writing = match ($answer['writing_status'] ?? 'unknown') {
+            'none' => 'بدون كتابة على الكيكة',
+            'same' => 'نفس الكتابة اللي في الصورة',
+            'text' => 'الكتابة على الكيكة: "'.$answer['writing'].'"',
+            default => '',
+        };
+
+        return Str::limit(collect([trim((string) ($answer['note'] ?? '')), $writing])->filter()->implode(' • '), 500, '');
     }
 
     /**

@@ -93,7 +93,7 @@ class AiCakeChat
     private function firstRules(string $specs, bool $shop = false, ?string $writing = null): string
     {
         $known = match (true) {
-            $writing === null => 'not known yet (the customer has not told you)',
+            $writing === null => 'not known yet, unless the customer already answered it earlier in this conversation (then use their answer)',
             $writing === '' => 'NO writing on the cake',
             $writing === '__same__' => 'the same writing as on the reference photo',
             default => 'exactly "'.$writing.'"',
