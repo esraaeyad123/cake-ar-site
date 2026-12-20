@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\AiCakeChat;
+use App\Services\CakePricing;
 use App\Services\CakeStyle;
 use App\Services\SimplePrompt;
-use App\Services\CakePricing;
 use App\Services\SpecialOrderOptions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -191,6 +191,8 @@ class SpecialOrderController extends Controller
             'messages.*.role' => ['required', 'in:user,assistant'],
             'messages.*.content' => ['required', 'string', 'max:500'],
             'stage' => ['nullable', 'in:first'],
+            'writing_state' => ['nullable', 'in:unknown,none,same,text'],
+            'writing' => ['nullable', 'string', 'max:120'],
         ], [
             'messages.*.content.max' => __('cake_ar.srv.message_long'),
         ]);
@@ -209,7 +211,7 @@ class SpecialOrderController extends Controller
             $chat = app(AiCakeChat::class);
             // قبل أول صورة: يفهم رد الزبون (يبي صورة ولا يكمّل بدونها)
             $answer = ($data['stage'] ?? null) === 'first'
-                ? $chat->firstStep($this->chatSpecs($data), $data['messages'])
+                ? $chat->firstStep($this->chatSpecs($data), $data['messages'], false, $this->writingState($data))
                 : $chat->reply($this->chatSpecs($data), $data['messages']);
         } catch (ConnectionException) {
             return response()->json(['message' => __('cake_ar.srv.openai_unreachable')], 422);
@@ -232,7 +234,7 @@ class SpecialOrderController extends Controller
         $data = $request->validate($this->specRules() + [
             'image' => ['required', 'string', 'regex:/^[A-Za-z0-9-]+-special\.png$/'],
             'instruction' => ['required', 'string', 'max:1000'],
-'references' => ['nullable', 'array', 'max:6'],
+            'references' => ['nullable', 'array', 'max:6'],
             'references.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
             'previous' => ['nullable', 'array', 'max:12'],
             'previous.*' => ['string', 'max:1000'],
@@ -265,12 +267,12 @@ class SpecialOrderController extends Controller
                 $pending->attach('image[]', file_get_contents($file->getRealPath()), $file->getClientOriginalName(), ['Content-Type' => $file->getMimeType()]);
             }
             $response = $pending->post('https://api.openai.com/v1/images/edits', [
-                    'model' => config('services.openai.image_model'),
-                    'prompt' => $this->editPrompt($data, (bool) $request->file('references')),
-                    'size' => '1024x1024',
-                    'quality' => config('special_order.image_quality') ?: config('services.openai.image_quality'),
-                    'n' => 1,
-                ]);
+                'model' => config('services.openai.image_model'),
+                'prompt' => $this->editPrompt($data, (bool) $request->file('references')),
+                'size' => '1024x1024',
+                'quality' => config('special_order.image_quality') ?: config('services.openai.image_quality'),
+                'n' => 1,
+            ]);
         } catch (ConnectionException) {
             return $this->finish($request, $job, 422, ['message' => __('cake_ar.srv.openai_unreachable')]);
         }
@@ -281,8 +283,8 @@ class SpecialOrderController extends Controller
             Log::warning('special-order AI edit failed', ['code' => $code, 'message' => $message]);
 
             return $this->finish($request, $job, 422, ['message' => $code === 'moderation_blocked' || str_contains(strtolower($message), 'safety')
-                ? __('cake_ar.srv.refused_edit')
-                : __('cake_ar.srv.edit_failed')]);
+            ? __('cake_ar.srv.refused_edit')
+            : __('cake_ar.srv.edit_failed')]);
         }
 
         Cache::increment($this->usedKey());
@@ -395,6 +397,17 @@ class SpecialOrderController extends Controller
 
         return $list.'Do not add, remove or move anything that is not mentioned in the new changes: keep the exact NUMBER, position, '
             .'colour, size and facing direction of every element (for example the number of balloons and which way each figure faces). ';
+    }
+
+    // وش نعرف عن الكتابة على الكيكة (null = ما ندري لسا)
+    private function writingState(array $data): ?string
+    {
+        return match ($data['writing_state'] ?? 'unknown') {
+            'none' => '',
+            'same' => '__same__',
+            'text' => filled($data['writing'] ?? null) ? $data['writing'] : null,
+            default => null,
+        };
     }
 
     private function chatKey(): string

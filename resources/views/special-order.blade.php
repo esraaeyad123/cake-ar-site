@@ -1150,17 +1150,10 @@
         // طلبات الزبون بالعربي (للملخص بدل خانة الوصف)
         const userRequests = [];
         const chatLog = [];
-        // الذكاء الاصطناعي "يفكر" شوي قبل ما يرد: ثلاث نقاط تتحرك، وأقل مدة ثانية ونص حتى للردود السريعة
+        // النقاط الثلاث تطلع بس والذكاء الاصطناعي فعلاً يفكر (وقت الطلب للسيرفر)، بأقل مدة ثانية ونص عشان ما ترمش
         const THINK_MS = 1500;
         const sleep = ms => new Promise(res => setTimeout(res, ms));
         const thinkRest = started => sleep(Math.max(0, THINK_MS - (Date.now() - started)));
-        async function thinking() {
-            const dots = bubble('assistant typing', '');
-            $('chat-send').disabled = true;
-            await sleep(THINK_MS);
-            dots.remove();
-            $('chat-send').disabled = false;
-        }
         function bubble(role, text, image) {
             if (!role.includes('typing')) { chatLog.push({ role, text, image: image || null }); saveDraft(); }
             const b = document.createElement('div');
@@ -1289,61 +1282,31 @@
             if (!aiImages.length) {
                 if (files.length) { refFiles.push(...files.slice(0, MAX_REFS - refFiles.length)); renderRef(); }
                 if (!refFiles.length) {
-                    await thinking();
                     bubble('assistant', t('attach_first_chat'));
                     userRequests.pop();
                     $('chat-input').value = text;
                     return;
                 }
-                // ما نولّد على طول: نسأل الزبون في المحادثة، والذكاء الاصطناعي يفهم رده (يبي صورة ولا يكمّل والدعم يعالج الطلب)
-                const ASK = t('ask_generate');
-                if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + NO_MORE); showNext(); return; }
-                // رد الزبون على سؤال الكتابة
-                if (askingWriting) {
-                    askingWriting = false;
-                    userRequests.pop();
-                    cakeWriting = readWriting(text);
-                    const reply = t('writing_done');
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
-                    renderSummary($('summary')); saveDraft();
-                    await thinking();
-                    bubble('assistant', reply);
-                    return;
-                }
-                if (!pendingFirst.length) {
-                    pendingFirst.push(text === t('like_photo') ? '' : text);
-                    const found = extractWriting(text);
-                    let reply;
-                    if (found) { cakeWriting = found; reply = t('writing_done'); }
-                    else { askingWriting = true; reply = t('ask_writing'); }
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
-                    renderSummary($('summary')); saveDraft();
-                    await thinking();
-                    bubble('assistant', reply);
-                    return;
-                }
-                // الزبون صحّح الكتابة ("لا قصدي بس تكتب HAPPY DAY"): نحدّثها
-                const fixed = extractWriting(text);
-                if (fixed) { cakeWriting = fixed; renderSummary($('summary')); }
+                // ما نولّد على طول: الذكاء الاصطناعي يفهم كل رسالة (الكتابة على الكيكة، يبي صورة ولا لا، أو أي شي ثاني يقوله الزبون)
+                if (!canGenerate()) { bubble('assistant', t('clear') + NO_MORE); showNext(); return; }
                 firstChat.push({ role: 'user', content });
                 const typing = bubble('assistant typing', '');
                 const started = Date.now();
                 $('chat-send').disabled = true;
+                const answeringWriting = askingWriting; // آخر سؤال كان عن الكتابة: رده مو جزء من الوصف
                 let answer;
                 try {
                     const res = await fetch(chatUrl, {
                         method: 'POST',
                         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
-                        body: JSON.stringify({ ...specs(), stage: 'first', messages: firstChat.slice(-12) }),
+                        body: JSON.stringify({ ...specs(), stage: 'first', messages: firstChat.slice(-12), ...writingState() }),
                     });
                     answer = await res.json();
                     if (!res.ok) throw new Error((answer.errors && Object.values(answer.errors)[0]?.[0]) || answer.message || t('error_retry'));
+                    applyWriting(answer);
                 } catch (e) {
                     // ما رد الذكاء الاصطناعي: نفهم الردود الواضحة بنفسنا
-                    const short = text.replace(/[.!؟?،,\s]+/g, ' ').trim();
-                    answer = YES.test(short) ? { action: 'generate', reply: '', note: '' }
-                        : NO.test(short) && short.split(' ').length <= 3 ? { action: 'skip', reply: NO_MORE }
-                        : null;
+                    answer = localFirst(text);
                     if (!answer) {
                         typing.remove();
                         firstChat.pop();
@@ -1355,25 +1318,25 @@
                 }
                 await thinkRest(started);
                 typing.remove();
+                if (answeringWriting && cakeWriting !== null && answer.action !== 'generate') userRequests.pop();
+                renderSummary($('summary')); saveDraft();
                 if (answer.reply) { bubble('assistant', answer.reply); firstChat.push({ role: 'assistant', content: answer.reply }); }
                 if (answer.action === 'ask') {
-                    pendingFirst.push(text);
+                    if (!(answeringWriting && cakeWriting !== null)) pendingFirst.push(text === t('like_photo') ? '' : text);
                 } else if (answer.action === 'skip') {
                     userRequests.pop();
                     showNext();
-                } else {
-                    userRequests.pop(); // "أيوه" أو "لا" مو جزء من الوصف
-                    if (answer.action === 'generate') {
-                        const note = [(answer.note || pendingFirst.filter(Boolean).join('\n')).trim(), writingNote()].filter(Boolean).join('\n');
-                        if (await generateFirst(note)) {
-                            chatMessages.push({ role: 'user', content: note || t('like_photo') }, { role: 'assistant', content: t('made_it') });
-                            pendingFirst.length = 0;
-                            firstChat.length = 0;
-                            bubble('assistant', t('here_is_cake'), state.aiImage);
-                        } else {
-                            // ما طلعت الصورة: نوضح السبب في المحادثة نفسها (كان يطلع فوق بس والزبون ما ينتبه)
-                            bubble('assistant', ($('ai-message').textContent || t('error_retry')) + ' ' + t('retry_yes'));
-                        }
+                } else if (answer.action === 'generate') {
+                    userRequests.pop(); // "أيوه" مو جزء من الوصف
+                    const note = [(answer.note || pendingFirst.filter(Boolean).join('\n')).trim(), writingNote()].filter(Boolean).join('\n');
+                    if (await generateFirst(note)) {
+                        chatMessages.push({ role: 'user', content: note || t('like_photo') }, { role: 'assistant', content: t('made_it') });
+                        pendingFirst.length = 0;
+                        firstChat.length = 0;
+                        bubble('assistant', t('here_is_cake'), state.aiImage);
+                    } else {
+                        // ما طلعت الصورة: نوضح السبب في المحادثة نفسها (كان يطلع فوق بس والزبون ما ينتبه)
+                        bubble('assistant', ($('ai-message').textContent || t('error_retry')) + ' ' + t('retry_yes'));
                     }
                 }
                 $('chat-send').disabled = false;
@@ -1423,6 +1386,8 @@
         let cakeWriting = null;      // null = ما انسأل لسا، '' = بدون كتابة، نص = الكتابة بالضبط
         let askingWriting = false;
         const WRITE_RE = /(?:^|\s|و)(?:اكتبي|اكتب|أكتبي|أكتب|نكتب|تكتب|تكتبي|يكتب|write)\s*(?:لي|عليها|عليه|on it)?\s*[:：]?\s*(.+)$/i;
+        // "مش حابة تكون كتابة"، "ما بدي شي ينكتب"، "ولا شي": يعني بدون كتابة (ما نكتب الجملة نفسها على الكيكة)
+        const NO_WRITING_ANY = /^(ولا\s*شي[ءئ]?|لا\s*شي[ءئ]?|nothing|no text|no writing)$|(^|\s)(بدون|بلا|ما|مو|مش|موب|لا|مابي|مابدي|no|not|don't|dont|without)(\s.*)?\s?(كتاب[ةه]|كلام|اكتب|نكتب|تكتب|يكتب|ينكتب|تنكتب|writing|text|written)/i;
         const NO_WRITING = /^(بدون|بلا|لا|لأ|no|none|without|مابي|ما ابي|ما أبي|مابدي|ما بدي|ما ابغى|ما أبغى|لا شكرا|مو لازم)( كتابة| كتابه| كلام| text| writing)?$/i;
         // ننظّف الرد: "ايوة HAPPY DAY" = HAPPY DAY، و"بس HAPPY DAY فقط بين قوسين" = HAPPY DAY. لو فيه كلام بين علامات تنصيص ناخذه هو
         // كلمات كاملة بس (عشان ما ينقص أول اسم مثل "إيمان")
@@ -1449,8 +1414,35 @@
             const short = text.replace(/[.!؟?،,]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (SAME_RE.test(short)) return SAME_WRITING;
             if (NO_WRITING.test(short)) return '';
-            return extractWriting(text) ?? cleanWriting(text);
+            const found = extractWriting(text);
+            if (NO_WRITING_ANY.test(short) && (!found || /^(اي\s*)?(شي[ءئ]?|حاج[ةه]|كلام)$/.test(found))) return '';
+            return found ?? cleanWriting(text);
         };
+        // وش نعرف عن الكتابة، يروح للذكاء الاصطناعي مع كل رسالة
+        const writingState = () => cakeWriting === null ? { writing_state: 'unknown' }
+            : cakeWriting === SAME_WRITING ? { writing_state: 'same' }
+            : cakeWriting ? { writing_state: 'text', writing: cakeWriting.slice(0, 120) } : { writing_state: 'none' };
+        // الذكاء الاصطناعي فهم الكتابة من كلام الزبون
+        function applyWriting(answer) {
+            const st = answer.writing_status;
+            if (st === 'none') cakeWriting = '';
+            else if (st === 'same') cakeWriting = SAME_WRITING;
+            else if (st === 'text' && answer.writing) cakeWriting = answer.writing;
+            askingWriting = cakeWriting === null;
+        }
+        // احتياط لو الذكاء الاصطناعي ما رد: الطريقة القديمة
+        function localFirst(text) {
+            const short = text.replace(/[.!؟?،,\s]+/g, ' ').trim();
+            if (cakeWriting === null) {
+                const asked = askingWriting;
+                cakeWriting = asked ? readWriting(text) : extractWriting(text);
+                askingWriting = cakeWriting === null;
+                return { action: 'ask', reply: cakeWriting === null ? t('ask_writing') : t('writing_done') };
+            }
+            return YES.test(short) ? { action: 'generate', reply: '', note: '' }
+                : NO.test(short) && short.split(' ').length <= 3 ? { action: 'skip', reply: NO_MORE }
+                : null;
+        }
         // الوصف (مع الصور) اللي ينتظر رد الزبون: يبي صورة بالذكاء الاصطناعي أو لا
         const pendingFirst = [];
         const firstChat = []; // محادثة ما قبل أول صورة (للذكاء الاصطناعي يفهم رد الزبون)
