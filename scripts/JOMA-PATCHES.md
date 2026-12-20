@@ -13,7 +13,7 @@
 | 2 | خانة كتابة رفيعة و + جنبها، إرسال من الكيبورد، فقاعة التفكير | `joma-chat-look-patch.php` | `index.php.before-chat-look-20261220-123309` |
 | 3 | ألوان صفحتنا (خلفية #FCF5F7) لمحتوى الطلب الخاص | `joma-colors-patch.php` | `index.php.before-colors-20261220-124203` |
 | 4 | زر AR في كل الخطوات، ويفتح AR مباشرة لو الجوال يدعم | `joma-ar-patch.php` | `index.php.before-ar-20261220-125947` |
-| 5 | تكملة الألوان: التبويبات وخطوة الشكل (كانت بيج) | `joma-colors2-patch.php` | يتسجّل بعد التشغيل |
+| 5 | تكملة الألوان: التبويبات وخطوة الشكل (كانت بيج) | `joma-colors2-patch.php` | `index.php.before-colors2-20261220-131404` |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
@@ -25,18 +25,20 @@
 cd /home/jomawqgx/public_html/jomacake/special-order
 ```
 
-- إلغاء زر AR بس:
+- إلغاء تكملة الألوان بس:
+  `cp index.php.before-colors2-20261220-131404 index.php`
+- إلغاء تكملة الألوان وزر AR:
   `cp index.php.before-ar-20261220-125947 index.php`
-- إلغاء زر AR والألوان:
+- إلغاء الألوان كلها وزر AR:
   `cp index.php.before-colors-20261220-124203 index.php`
-- إلغاء زر AR والألوان وخانة الكتابة:
+- إلغاء الألوان وزر AR وخانة الكتابة:
   `cp index.php.before-chat-look-20261220-123309 index.php`
-- إلغاء التعديلات الأربعة:
+- إلغاء التعديلات كلها (1 إلى 5):
   `cp index.php.before-first-chat-20261220-091442 index.php`
 - الرجوع للأصلي تمامًا:
   `cp index.php.bak-20261220 index.php`
 
-بعد أي رجوع، تقدرين تعيدين أي تعديل بتشغيل سكربته بالترتيب (1 ثم 2 ثم 3 ثم 4):
+بعد أي رجوع، تقدرين تعيدين أي تعديل بتشغيل سكربته بالترتيب (1 ثم 2 ثم 3 ثم 4 ثم 5):
 `php /home/jomawqgx/apps/jomacake-ar/scripts/<اسم السكربت>`
 
 ## ملاحظة لعوض
