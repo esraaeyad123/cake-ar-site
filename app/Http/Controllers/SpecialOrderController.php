@@ -118,6 +118,13 @@ class SpecialOrderController extends Controller
         }
         // jomacake.com ما ترسل صورة المجسم (المجسم مخفي في خطوة الوصف): نستخدم صورة كرت الشكل بالرمادي، عشان الأدوار تمشي على اختيار الزبون
         $fallbackShape = $shapeImage ? null : $this->fallbackShapeImage($data);
+        // سطر في السجل يوضح وش وصل للتوليد (بدون بيانات الزبون): يساعدنا نعرف ليش طلعت الأدوار غلط
+        Log::info('special-order generate', [
+            'shape' => $data['shape'], 'size' => $data['size'], 'layers' => $data['layers'],
+            'shape_image' => $request->hasFile('shape_image') ? ($shapeImage ? 'used' : 'blank') : 'none',
+            'fallback' => (bool) $fallbackShape, 'references' => count($request->file('references')),
+            'prompt_style' => SimplePrompt::on() ? 'simple' : 'strict',
+        ]);
         try {
             $pending = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(300);
             // الترتيب مهم: الصورة الأولى للشكل، والثانية للزينة
