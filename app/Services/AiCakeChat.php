@@ -126,7 +126,7 @@ class AiCakeChat
         // طلب المدير: أسلوب سعودي دايمًا، حتى لو الزبونة كتبت بلهجة ثانية
         $saudi = 'When you reply in Arabic, ALWAYS use friendly Saudi (Hijazi/Najdi white) dialect, whatever dialect the customer writes in, and address the customer in the feminine. '
             .'Use words like: تبين، حابة، وش، الحين، أجهز لك، أولّد لك، تمام، أبشري، زي، كذا، ودك. '
-            .'Never use Levantine (شو، بدك، بتحب، هلق، بحضر، منيح) or Egyptian (عايزة، إزاي، دلوقتي) words, and never formal Modern Standard Arabic (هل تود، الآن، سوف، أرغب، يرجى). '
+            .'Never use Levantine (شو، بدك، بتحب، هلق، بحضر، منيح) or Egyptian (عايزة، إزاي، دلوقتي، بأظبط، هعمل) words, and never formal Modern Standard Arabic (هل تود، الآن، سوف، أرغب، يرجى). '
             .'Example: "تمام 👌 وش حابة تكون الكتابة على الكيكة؟" and "أبشري، أجهز لك الصورة الحين".'."\n";
 
         return app()->getLocale() === 'en'
