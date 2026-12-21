@@ -481,6 +481,36 @@ class SpecialOrderTest extends TestCase
         });
     }
 
+    public function test_a_long_chat_keeps_working_with_the_latest_messages(): void
+    {
+        Http::fake(['api.openai.com/v1/chat/completions' => $this->chatReply([
+            'reply' => 'تمام، بخليها وردي',
+            'action' => 'edit',
+            'instruction' => 'Make the cake pink.',
+        ])]);
+
+        $messages = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $messages[] = ['role' => $i % 2 ? 'user' : 'assistant', 'content' => "رسالة {$i}"];
+        }
+        $messages[] = ['role' => 'user', 'content' => 'خليها وردي'];
+
+        $this->postJson('/special-order/ai/chat', [
+            'shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain',
+            'messages' => $messages,
+        ])->assertOk()->assertJsonPath('action', 'edit');
+
+        // آخر 20 رسالة بس توصل للموديل، وآخرها رسالة الزبون الأخيرة
+        Http::assertSent(function ($request) {
+            $sent = (array) $request['messages'];
+
+            return str_contains($request->url(), 'chat/completions')
+                && $sent[array_key_last($sent)] === ['role' => 'user', 'content' => 'خليها وردي']
+                && ! in_array(['role' => 'user', 'content' => 'رسالة 1'], $sent, true)
+                && in_array(['role' => 'user', 'content' => 'رسالة 29'], $sent, true);
+        });
+    }
+
     public function test_first_step_understands_whether_the_customer_wants_an_image(): void
     {
         Http::fake(['api.openai.com/v1/chat/completions' => $this->chatReply([

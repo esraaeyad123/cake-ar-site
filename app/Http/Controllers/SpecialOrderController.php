@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * عينة تجريبية للطلب الخاص بتصميم المدير: الزبون يختار المواصفات (3D + AR + السعر)،
@@ -69,7 +70,7 @@ class SpecialOrderController extends Controller
 
     public function generate(Request $request)
     {
-        $data = $request->validate([
+        $data = $this->checked($request, [
             'shape' => ['required', 'in:'.implode(',', array_keys(self::SHAPES))],
             'size' => ['required', 'in:'.implode(',', array_keys(config('cake_ar.layers')))],
             'layers' => ['required', 'integer', 'between:1,4'],
@@ -124,7 +125,7 @@ class SpecialOrderController extends Controller
             'shape_image' => $request->hasFile('shape_image') ? ($shapeImage ? 'used' : 'blank') : 'none',
             'fallback' => (bool) $fallbackShape, 'references' => count($request->file('references')),
             'prompt_style' => SimplePrompt::on() ? 'simple' : 'strict',
-            'from' => str_contains((string) $request->userAgent(), 'Mozilla') ? 'browser' : 'server',
+            'from' => $this->from($request),
         ]);
         try {
             $pending = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(300);
@@ -250,8 +251,8 @@ class SpecialOrderController extends Controller
      */
     public function chat(Request $request)
     {
-        $data = $request->validate($this->specRules() + [
-            'messages' => ['required', 'array', 'min:1', 'max:20'],
+        $data = $this->checked($request, $this->specRules() + [
+            'messages' => ['required', 'array', 'min:1', 'max:80'],
             'messages.*.role' => ['required', 'in:user,assistant'],
             'messages.*.content' => ['required', 'string', 'max:500'],
             'stage' => ['nullable', 'in:first'],
@@ -261,6 +262,8 @@ class SpecialOrderController extends Controller
             'messages.*.content.max' => __('cake_ar.srv.message_long'),
         ]);
         $this->validateSpecialShape($request, $data);
+        // محادثة طويلة: نرسل آخر 20 رسالة بس بدل ما نرفض الطلب
+        $data['messages'] = array_values(array_slice($data['messages'], -20));
 
         if (blank(config('services.openai.key'))) {
             return response()->json(['message' => __('cake_ar.srv.no_key')], 503);
@@ -312,19 +315,23 @@ class SpecialOrderController extends Controller
      */
     public function edit(Request $request)
     {
-        $data = $request->validate($this->specRules() + [
+        $data = $this->checked($request, $this->specRules() + [
             'image' => ['required', 'string', 'regex:/^[A-Za-z0-9-]+-special\.png$/'],
             'instruction' => ['required', 'string', 'max:1000'],
             'references' => ['nullable', 'array', 'max:6'],
             'references.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
-            'previous' => ['nullable', 'array', 'max:12'],
+            'previous' => ['nullable', 'array', 'max:40'],
             'previous.*' => ['string', 'max:1000'],
             'job' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
         ]);
         $this->validateSpecialShape($request, $data);
+        // تعديلات كثيرة: نرسل آخر 12 بس بدل ما نرفض الطلب
+        $data['previous'] = array_values(array_slice($data['previous'] ?? [], -12));
 
         $path = self::DIR.'/'.$data['image'];
         if (! in_array($path, Cache::get($this->imagesKey(), []), true) || ! Storage::disk('public')->exists($path)) {
+            Log::warning('special-order edit image missing', ['known' => in_array($path, Cache::get($this->imagesKey(), []), true), 'from' => $this->from($request)]);
+
             return response()->json(['message' => __('cake_ar.srv.image_missing')], 422);
         }
 
@@ -515,6 +522,8 @@ class SpecialOrderController extends Controller
                 'seconds' => round(microtime(true) - LARAVEL_START),
                 'quality' => config('special_order.image_quality') ?: config('services.openai.image_quality'),
                 'references' => count($request->file('references', [])),
+                'action' => $request->route()?->getActionMethod(),
+                'from' => $this->from($request),
             ]);
         }
 
@@ -524,6 +533,28 @@ class SpecialOrderController extends Controller
         ], now()->addMinutes(15));
 
         return response()->json($payload + ['remaining' => $this->remaining()], $status);
+    }
+
+    // الطلب جاي من متصفح (ar.jomacake.com) ولا من سيرفر jomacake.com (الجسر)
+    private function from(Request $request): string
+    {
+        return str_contains((string) $request->userAgent(), 'Mozilla') ? 'browser' : 'server';
+    }
+
+    // نفس validate، بس لو رفضنا الطلب نسجّل أي خانة السبب (بدون محتوى الزبون)
+    private function checked(Request $request, array $rules, array $messages = []): array
+    {
+        try {
+            return $request->validate($rules, $messages);
+        } catch (ValidationException $e) {
+            Log::warning('special-order rejected', [
+                'action' => $request->route()?->getActionMethod(),
+                'fields' => array_keys($e->errors()),
+                'from' => $this->from($request),
+            ]);
+
+            throw $e;
+        }
     }
 
     private function jobKey(string $job): string
