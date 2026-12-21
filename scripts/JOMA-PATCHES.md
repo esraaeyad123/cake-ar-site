@@ -24,6 +24,7 @@
 | 13 | إخفاء مربع تاريخ الاستلام المنفصل تحت الملخص (التاريخ من صف الملخص) | `joma-hide-date-card-patch.php` | (يطبعها السكربت: `index.php.before-hide-date-card-…`) |
 | 14 | تصليح صف التاريخ في الآيفون: خانة تاريخ شفافة فوق الصف تفتح التقويم مباشرة | `joma-date-row2-patch.php` | (يطبعها السكربت: `index.php.before-date-row2-…`) |
 | 15 | صف الأقسام يطلع دايمًا، ونفس الصورة ما تنحسب مرتين (2/6) | `joma-tabs-photos-patch.php` | (يطبعها السكربت: `index.php.before-tabs-photos-…`) |
+| 16 | معرض الصور: الضغط على الصورة اللي قدّام يفتح معرض تسحبين فيه، مع عداد وزر حذف | `joma-gallery-patch.php` | (يطبعها السكربت: `index.php.before-gallery-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
