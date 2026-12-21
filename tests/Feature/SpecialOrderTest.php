@@ -618,6 +618,31 @@ class SpecialOrderTest extends TestCase
         });
     }
 
+    public function test_a_blank_mockup_is_replaced_by_the_grey_shape_card(): void
+    {
+        config(['cake_ar.prompt_style' => 'simple']);
+        Storage::fake('public');
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+        $blank = imagecreatetruecolor(60, 60);
+        imagefill($blank, 0, 0, imagecolorallocate($blank, 255, 255, 255));
+        ob_start();
+        imagepng($blank);
+        $png = ob_get_clean();
+
+        $this->post('/special-order/ai', ['shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain',
+            'references' => [UploadedFile::fake()->image('two-tier.jpg')], 'job' => 'job-'.Str::random(10),
+            'shape_image' => UploadedFile::fake()->createWithContent('shape.png', $png),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $images = collect($request->data())->where('name', 'image[]')->values();
+
+            // المجسم الفاضي ما ينرسل، وبداله كرت الشكل
+            return $images->count() === 2 && $images[0]['filename'] === 'shape.png' && $images[0]['contents'] !== '' && strlen($images[0]['contents']) > 1000;
+        });
+    }
+
     public function test_chat_has_a_message_limit(): void
     {
         config(['special_order.chat_limit' => 1]);

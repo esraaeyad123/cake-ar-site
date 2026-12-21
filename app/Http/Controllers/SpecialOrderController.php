@@ -112,6 +112,10 @@ class SpecialOrderController extends Controller
         set_time_limit(330);
 
         $shapeImage = $request->file('shape_image');
+        // صورة مجسم فاضية (بيضا) = كأنها ما وصلت: صفحة jomacake.com تصوّر المجسم وهو مخفي
+        if ($shapeImage && $this->isBlankImage($shapeImage->getRealPath())) {
+            $shapeImage = null;
+        }
         // jomacake.com ما ترسل صورة المجسم (المجسم مخفي في خطوة الوصف): نستخدم صورة كرت الشكل بالرمادي، عشان الأدوار تمشي على اختيار الزبون
         $fallbackShape = $shapeImage ? null : $this->fallbackShapeImage($data);
         try {
@@ -158,6 +162,31 @@ class SpecialOrderController extends Controller
         $this->rememberImage($path);
 
         return $this->finish($request, $job, 200, ['image' => asset('storage/'.$path)]);
+    }
+
+    // نتأكد إن فيه شي في الصورة: لو تقريبًا كلها بيضا أو شفافة نعتبرها فاضية
+    private function isBlankImage(string $path): bool
+    {
+        $image = @imagecreatefromstring((string) file_get_contents($path));
+        if (! $image) {
+            return true;
+        }
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $filled = 0;
+        $total = 0;
+        for ($x = 0; $x < $width; $x += max(1, intdiv($width, 40))) {
+            for ($y = 0; $y < $height; $y += max(1, intdiv($height, 40))) {
+                $c = imagecolorsforindex($image, imagecolorat($image, $x, $y));
+                $total++;
+                if ($c['alpha'] < 100 && ($c['red'] < 235 || $c['green'] < 235 || $c['blue'] < 235)) {
+                    $filled++;
+                }
+            }
+        }
+        imagedestroy($image);
+
+        return $total === 0 || $filled / $total < 0.02;
     }
 
     // صورة كرت الشكل (public/images/shapes) بالرمادي، بدل صورة المجسم لما ما توصل
