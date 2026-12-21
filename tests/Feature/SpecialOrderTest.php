@@ -576,6 +576,24 @@ class SpecialOrderTest extends TestCase
             ->assertJsonPath('note', 'زي الصورة بس وردي • بدون كتابة على الكيكة');
     }
 
+    public function test_generate_keeps_the_chosen_tiers_not_the_photo_tiers(): void
+    {
+        config(['cake_ar.prompt_style' => 'simple']);
+        Storage::fake('public');
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+
+        $this->post('/special-order/ai', ['shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain',
+            'references' => [UploadedFile::fake()->image('two-tier.jpg')], 'job' => 'job-'.Str::random(10),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $prompt = collect($request->data())->firstWhere('name', 'prompt')['contents'] ?? '';
+
+            return str_contains($prompt, 'never from the customer\'s photo') && str_contains($prompt, 'exactly ONE tier: a single cake');
+        });
+    }
+
     public function test_chat_has_a_message_limit(): void
     {
         config(['special_order.chat_limit' => 1]);
