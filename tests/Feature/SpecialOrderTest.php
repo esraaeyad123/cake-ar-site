@@ -596,6 +596,28 @@ class SpecialOrderTest extends TestCase
         });
     }
 
+    public function test_generate_uses_the_grey_shape_card_when_no_mockup_is_sent(): void
+    {
+        config(['cake_ar.prompt_style' => 'simple']);
+        Storage::fake('public');
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+
+        // مثل jomacake.com: بدون shape_image
+        $this->post('/special-order/ai', ['shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain',
+            'references' => [UploadedFile::fake()->image('two-tier.jpg')], 'job' => 'job-'.Str::random(10),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $parts = collect($request->data());
+            $images = $parts->where('name', 'image[]')->values();
+
+            return $images->count() === 2
+                && $images[0]['filename'] === 'shape.png'
+                && str_contains($parts->firstWhere('name', 'prompt')['contents'] ?? '', 'Use Image 1 as the base');
+        });
+    }
+
     public function test_chat_has_a_message_limit(): void
     {
         config(['special_order.chat_limit' => 1]);
