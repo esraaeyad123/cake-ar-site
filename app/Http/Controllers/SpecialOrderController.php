@@ -126,10 +126,6 @@ class SpecialOrderController extends Controller
             'prompt_style' => SimplePrompt::on() ? 'simple' : 'strict',
             'from' => str_contains((string) $request->userAgent(), 'Mozilla') ? 'browser' : 'server',
         ]);
-        // مؤقت للتشخيص: آخر صورة مجسم وصلت (رسم ثلاثي الأبعاد، ما فيها بيانات زبون) عشان نشوفها
-        if ($shapeImage) {
-            Storage::disk('public')->put('ai-debug/last-shape.png', (string) file_get_contents($shapeImage->getRealPath()));
-        }
         try {
             $pending = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(300);
             // الترتيب مهم: الصورة الأولى للشكل، والثانية للزينة
