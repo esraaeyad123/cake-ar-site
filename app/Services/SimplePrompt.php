@@ -16,14 +16,14 @@ class SimplePrompt
     // عدد الأدوار والحجم من اختيارات الزبونة، مو من صورتها (طلب المدير: أرفق صورة دورين واختار دور واحد فطلعت دورين)
     private static function tiersRule(string $specs): string
     {
-        return 'The number of tiers and the size come ONLY from these specs, never from the customer\'s photo. ';
+        return 'The number of tiers and the size come ONLY from these specs, never from the photo ("same shape" means the same look). ';
     }
 
     // أول جملة في التعليمات (أقوى شي): الصورة كانت تطلع دورين لأن صورة الزبون دورين
     private static function tiersFirst(string $specs): string
     {
         return self::single($specs)
-            ? 'MOST IMPORTANT: the final cake has exactly ONE tier (one single cake body, nothing stacked on top of it), even if the customer\'s photo shows a cake with two or more tiers. '
+            ? 'MOST IMPORTANT: exactly ONE tier, nothing stacked on top, even if the customer\'s photo has more tiers. '
             : '';
     }
 
@@ -48,8 +48,11 @@ class SimplePrompt
         $refs = $references === 1 ? 'the next image' : "the next {$references} images";
 
         return self::tiersFirst($specs)
-            .($withShapeImage ? 'Image 1 is a plain grey mock-up of the required cake: use it ONLY for the shape, size, number of tiers and proportions. ' : '')
-            .'Recreate '.($withShapeImage ? $refs : 'the attached image').' ('.$what.') with the SAME design: the same colours, decorations and details. '
+            .($withShapeImage
+                // المجسم هو الأساس (الأدوار والشكل والحجم)، وصورة الزبون للزينة بس: كان ينسخ صورة دورين كاملة
+                ? 'Image 1 is a plain grey mock-up of the required cake. Use Image 1 as the base: keep its exact structure, shape, number of tiers, size and proportions. '
+                    ."Decorate it with the SAME design as {$refs} ({$what}): the same colours, frosting, decorations and details, but NOT the structure or number of tiers of that photo. "
+                : 'Recreate the attached image ('.$what.') with the SAME design: the same colours, decorations and details. ')
             ."Build that design onto this cake: {$specs}. "
             .self::tiersRule($specs)
             .(filled($note) ? "Customer request: {$note}. " : '')
