@@ -112,9 +112,14 @@ class SpecialOrderController extends Controller
         set_time_limit(330);
 
         $shapeImage = $request->file('shape_image');
+        // jomacake.com ما ترسل صورة المجسم (المجسم مخفي في خطوة الوصف): نستخدم صورة كرت الشكل بالرمادي، عشان الأدوار تمشي على اختيار الزبون
+        $fallbackShape = $shapeImage ? null : $this->fallbackShapeImage($data);
         try {
             $pending = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(300);
             // الترتيب مهم: الصورة الأولى للشكل، والثانية للزينة
+            if ($fallbackShape) {
+                $pending->attach('image[]', $fallbackShape, 'shape.png', ['Content-Type' => 'image/png']);
+            }
             $images = array_filter([$shapeImage, ...$request->file('references')]);
             foreach ($images as $file) {
                 $pending->attach('image[]', file_get_contents($file->getRealPath()), $file->getClientOriginalName(), ['Content-Type' => $file->getMimeType()]);
@@ -122,7 +127,7 @@ class SpecialOrderController extends Controller
             $response = $pending
                 ->post('https://api.openai.com/v1/images/edits', [
                     'model' => config('services.openai.image_model'),
-                    'prompt' => $this->prompt($data, (bool) $shapeImage, count($request->file('references'))),
+                    'prompt' => $this->prompt($data, $shapeImage || $fallbackShape, count($request->file('references'))),
                     'size' => '1024x1024',
                     'quality' => config('special_order.image_quality') ?: config('services.openai.image_quality'),
                     'n' => 1,
@@ -153,6 +158,28 @@ class SpecialOrderController extends Controller
         $this->rememberImage($path);
 
         return $this->finish($request, $job, 200, ['image' => asset('storage/'.$path)]);
+    }
+
+    // صورة كرت الشكل (public/images/shapes) بالرمادي، بدل صورة المجسم لما ما توصل
+    private function fallbackShapeImage(array $data): ?string
+    {
+        $key = str_starts_with($data['size'], 'tier3') ? 'tier3' : (str_starts_with($data['size'], 'tier2') ? 'tier2' : $data['shape']);
+        $file = public_path("images/shapes/{$key}.webp");
+        if (! is_file($file) || ! function_exists('imagecreatefromwebp')) {
+            return null;
+        }
+        $image = @imagecreatefromwebp($file);
+        if (! $image) {
+            return null;
+        }
+        imagefilter($image, IMG_FILTER_GRAYSCALE);
+        imagefilter($image, IMG_FILTER_BRIGHTNESS, -45);
+        imagefilter($image, IMG_FILTER_CONTRAST, -15);
+        ob_start();
+        imagepng($image);
+        imagedestroy($image);
+
+        return ob_get_clean() ?: null;
     }
 
     /**
