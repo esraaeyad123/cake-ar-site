@@ -18,7 +18,8 @@
 | 7 | خانة تاريخ الاستلام بعرض الكرت (كانت تطلع برا) | `joma-date-box-patch.php` | `index.php.before-date-box-20261220-132918` |
 | 8 | المحادثة قبل أول صورة بالذكاء الاصطناعي: يفهم الكتابة بأي صيغة، والنقاط بس وقت التفكير | `joma-ai-first-chat-patch.php` | `index.php.before-ai-first-20261220-153918` |
 | 9 | تنقل حر بين الأقسام (النكهة والحشوة قبل الصورة)، والصورة تنطلب وقت الإرسال | `joma-free-tabs-patch.php` | `index.php.before-free-tabs-20261220-154635` |
-| 10 | قسم الشكل: شريط المواصفات ظاهر ومسطّح، وكروت الأشكال بإطار وردي | `joma-shape-step-patch.php` | (يطبعها السكربت: `index.php.before-shape-step-…`) |
+| 10 | قسم الشكل: شريط المواصفات ظاهر ومسطّح، وكروت الأشكال بإطار وردي | `joma-shape-step-patch.php` | `index.php.before-shape-step-20261221-042502` |
+| 11 | قسم الوصف: شلنا الجملة الثابتة تحت خانة الكتابة (تطلع بس كتنبيه لو ما فيه صورة) | `joma-photo-hint-patch.php` | (يطبعها السكربت: `index.php.before-photo-hint-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
@@ -30,7 +31,11 @@
 cd /home/jomawqgx/public_html/jomacake/special-order
 ```
 
-- إلغاء التنقل الحر بس (يرجع القفل):
+- إلغاء قسم الشكل بس:
+  `cp index.php.before-shape-step-20261221-042502 index.php`
+- إلغاء قسم الشكل والتنقل الحر:
+  `cp index.php.before-free-tabs-20261220-154635 index.php`
+- إلغاء التنقل الحر بس (قبل تعديل 10):
   `cp index.php.before-free-tabs-20261220-154635 index.php`
 - إلغاء التنقل الحر ومحادثة الذكاء الاصطناعي:
   `cp index.php.before-ai-first-20261220-153918 index.php`
