@@ -26,6 +26,7 @@
 | 15 | صف الأقسام يطلع دايمًا، ونفس الصورة ما تنحسب مرتين (2/6) | `joma-tabs-photos-patch.php` | (يطبعها السكربت: `index.php.before-tabs-photos-…`) |
 | 16 | معرض الصور: الضغط على الصورة اللي قدّام يفتح معرض تسحبين فيه، مع عداد وزر حذف | `joma-gallery-patch.php` | (يطبعها السكربت: `index.php.before-gallery-…`) |
 | 17 | المساحة اللي فوق (المجسم أو مربع الصورة) بنفس الطول، فصف الأقسام ما ينط | `joma-top-height-patch.php` | (يطبعها السكربت: `index.php.before-top-height-…`) |
+| 18 | تكملة 17: نفس طول المجسم بالضبط في الآيفون (svh بدل vh) | `joma-top-height2-patch.php` | (يطبعها السكربت: `index.php.before-top-height2-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
