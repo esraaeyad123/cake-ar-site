@@ -27,6 +27,7 @@
 | 16 | معرض الصور: الضغط على الصورة اللي قدّام يفتح معرض تسحبين فيه، مع عداد وزر حذف | `joma-gallery-patch.php` | (يطبعها السكربت: `index.php.before-gallery-…`) |
 | 17 | المساحة اللي فوق (المجسم أو مربع الصورة) بنفس الطول، فصف الأقسام ما ينط | `joma-top-height-patch.php` | (يطبعها السكربت: `index.php.before-top-height-…`) |
 | 18 | تكملة 17: نفس طول المجسم بالضبط في الآيفون (svh بدل vh) | `joma-top-height2-patch.php` | (يطبعها السكربت: `index.php.before-top-height2-…`) |
+| 19 | تكملة 18: قاعدة أقوى (كان مربع الصورة 264 بكسل والمجسم 200) | `joma-top-height3-patch.php` | (يطبعها السكربت: `index.php.before-top-height3-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
