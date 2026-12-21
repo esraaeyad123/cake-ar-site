@@ -16,20 +16,28 @@ class SimplePrompt
     // عدد الأدوار والحجم من اختيارات الزبونة، مو من صورتها (طلب المدير: أرفق صورة دورين واختار دور واحد فطلعت دورين)
     private static function tiersRule(string $specs): string
     {
-        $single = str_contains($specs, '1 tier') && ! str_contains($specs, 'tiers');
-
-        return 'The number of tiers and the size come ONLY from these specs, never from the customer\'s photo. '
-            .($single
-                ? 'The cake has exactly ONE tier: a single cake, with no second cake or tier stacked on top. If the photo shows more tiers, put its design on this one tier. '
-                : 'If the photo shows a different number of tiers, put its design on the required tiers. ');
+        return 'The number of tiers and the size come ONLY from these specs, never from the customer\'s photo. ';
     }
 
-    private static function finish(string $board, string $shape): string
+    // أول جملة في التعليمات (أقوى شي): الصورة كانت تطلع دورين لأن صورة الزبون دورين
+    private static function tiersFirst(string $specs): string
+    {
+        return self::single($specs)
+            ? 'MOST IMPORTANT: the final cake has exactly ONE tier (one single cake body, nothing stacked on top of it), even if the customer\'s photo shows a cake with two or more tiers. '
+            : '';
+    }
+
+    private static function single(string $specs): bool
+    {
+        return str_contains($specs, '1 tier') && ! str_contains($specs, 'tiers');
+    }
+
+    private static function finish(string $board, string $shape, string $specs = ''): string
     {
         return "Make it a real buttercream cake that a bakery can make, on {$board} with a small white \"JOMACAKE\" label (pink letters) at its front-left corner. "
             .'Realistic bakery photo from the front, slightly above, plain light background, no people or hands. '
             .'Do not write any words on the cake unless the customer asked for specific words. '
-            ."Remember: the cake shape is {$shape}.";
+            ."Remember: the cake shape is {$shape}".(self::single($specs) ? ', with exactly ONE tier' : '').'.';
     }
 
     /**
@@ -39,12 +47,13 @@ class SimplePrompt
     {
         $refs = $references === 1 ? 'the next image' : "the next {$references} images";
 
-        return ($withShapeImage ? 'Image 1 is a plain grey mock-up of the required cake: use it ONLY for the shape, size and proportions. ' : '')
+        return self::tiersFirst($specs)
+            .($withShapeImage ? 'Image 1 is a plain grey mock-up of the required cake: use it ONLY for the shape, size, number of tiers and proportions. ' : '')
             .'Recreate '.($withShapeImage ? $refs : 'the attached image').' ('.$what.') with the SAME design: the same colours, decorations and details. '
             ."Build that design onto this cake: {$specs}. "
             .self::tiersRule($specs)
             .(filled($note) ? "Customer request: {$note}. " : '')
-            .self::finish($board, $shape);
+            .self::finish($board, $shape, $specs);
     }
 
     public static function edit(string $shape, string $specs, string $board, string $instruction, array $previous, bool $withReferences): string
@@ -59,6 +68,6 @@ class SimplePrompt
             .($previous ? 'Keep these earlier changes: '.implode('; ', $previous).'. ' : '')
             ."Everything the change does not mention stays as it is: the cake ({$specs}), the board, the camera angle and the background. "
             .self::tiersRule($specs)
-            .self::finish($board, $shape);
+            .self::finish($board, $shape, $specs);
     }
 }

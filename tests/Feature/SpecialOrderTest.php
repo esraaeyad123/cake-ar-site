@@ -590,7 +590,9 @@ class SpecialOrderTest extends TestCase
         Http::assertSent(function ($request) {
             $prompt = collect($request->data())->firstWhere('name', 'prompt')['contents'] ?? '';
 
-            return str_contains($prompt, 'never from the customer\'s photo') && str_contains($prompt, 'exactly ONE tier: a single cake');
+            return str_starts_with($prompt, 'MOST IMPORTANT: the final cake has exactly ONE tier')
+                && str_contains($prompt, 'never from the customer\'s photo')
+                && str_ends_with($prompt, 'with exactly ONE tier.');
         });
     }
 
