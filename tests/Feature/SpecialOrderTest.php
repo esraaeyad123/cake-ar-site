@@ -626,6 +626,27 @@ class SpecialOrderTest extends TestCase
         });
     }
 
+    public function test_generate_keeps_two_chosen_tiers_with_a_one_tier_photo(): void
+    {
+        config(['cake_ar.prompt_style' => 'simple']);
+        Storage::fake('public');
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+
+        // مثل jomacake.com: الشكل round والمقاس دورين
+        $this->post('/special-order/ai', ['shape' => 'round', 'size' => 'tier2_8-6', 'layers' => 2, 'style' => 'plain',
+            'references' => [UploadedFile::fake()->image('one-tier.jpg')], 'job' => 'job-'.Str::random(10),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $prompt = collect($request->data())->firstWhere('name', 'prompt')['contents'] ?? '';
+
+            return str_starts_with($prompt, 'MOST IMPORTANT: exactly TWO tiers stacked')
+                && str_ends_with($prompt, 'with exactly TWO tiers.')
+                && str_word_count($prompt) < 200;
+        });
+    }
+
     public function test_generate_uses_the_grey_shape_card_when_no_mockup_is_sent(): void
     {
         config(['cake_ar.prompt_style' => 'simple']);

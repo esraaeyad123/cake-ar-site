@@ -20,11 +20,27 @@ class SimplePrompt
     }
 
     // أول جملة في التعليمات (أقوى شي): الصورة كانت تطلع دورين لأن صورة الزبون دورين
+    // ونفس الشي بالعكس: اختارت دورين وأرفقت صورة دور واحد فطلعت دور واحد
     private static function tiersFirst(string $specs): string
     {
-        return self::single($specs)
-            ? 'MOST IMPORTANT: exactly ONE tier, nothing stacked on top, even if the customer\'s photo has more tiers. '
+        if (self::single($specs)) {
+            return 'MOST IMPORTANT: exactly ONE tier, nothing stacked on top, even if the customer\'s photo has more tiers. ';
+        }
+        $n = self::tierCount($specs);
+
+        return $n > 1
+            ? 'MOST IMPORTANT: exactly '.self::word($n)." tiers stacked on top of each other, each tier smaller than the one below, even if the customer's photo has a different number of tiers. "
             : '';
+    }
+
+    private static function tierCount(string $specs): int
+    {
+        return preg_match('/\b(\d) tiers\b/', $specs, $m) && ! str_contains($specs, 'front half') ? (int) $m[1] : 0;
+    }
+
+    private static function word(int $n): string
+    {
+        return [2 => 'TWO', 3 => 'THREE', 4 => 'FOUR'][$n] ?? (string) $n;
     }
 
     private static function single(string $specs): bool
@@ -37,7 +53,8 @@ class SimplePrompt
         return "Make it a real buttercream cake that a bakery can make, on {$board} with a small white \"JOMACAKE\" label (pink letters) at its front-left corner. "
             .'Realistic bakery photo from the front, slightly above, plain light background, no people or hands. '
             .'Do not write any words on the cake unless the customer asked for specific words. '
-            ."Remember: the cake shape is {$shape}".(self::single($specs) ? ', with exactly ONE tier' : '').'.';
+            ."Remember: the cake shape is {$shape}"
+            .(self::single($specs) ? ', with exactly ONE tier' : (self::tierCount($specs) > 1 ? ', with exactly '.self::word(self::tierCount($specs)).' tiers' : '')).'.';
     }
 
     /**
