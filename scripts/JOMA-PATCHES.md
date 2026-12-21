@@ -28,6 +28,7 @@
 | 17 | المساحة اللي فوق (المجسم أو مربع الصورة) بنفس الطول، فصف الأقسام ما ينط | `joma-top-height-patch.php` | (يطبعها السكربت: `index.php.before-top-height-…`) |
 | 18 | تكملة 17: نفس طول المجسم بالضبط في الآيفون (svh بدل vh) | `joma-top-height2-patch.php` | (يطبعها السكربت: `index.php.before-top-height2-…`) |
 | 19 | تكملة 18: قاعدة أقوى (كان مربع الصورة 264 بكسل والمجسم 200) | `joma-top-height3-patch.php` | (يطبعها السكربت: `index.php.before-top-height3-…`) |
+| 20 | إخفاء الشريط اللي تحت (جوماكيك، حلى، كعكة خاصة، قهوة، هدايا) في صفحة الكعكة الخاصة بس | `joma-hide-bottom-nav-patch.php` | (يطبعها السكربت: `index.php.before-hide-bottom-nav-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
