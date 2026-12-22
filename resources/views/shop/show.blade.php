@@ -347,6 +347,14 @@
         .summary .design img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--pink-line); }
         .summary .old { color: var(--muted); text-decoration: line-through; }
         .summary .line { align-items: center; }
+        .summary .date-line { position: relative; cursor: pointer; border-radius: 10px; }
+        .summary .date-line dd { display: inline-flex; align-items: center; gap: 8px; color: var(--pink-dark, #9a3556); }
+        .summary .date-line.empty dd { color: var(--pink); }
+        .summary .date-line svg { width: 22px; height: 22px; color: var(--pink); flex-shrink: 0; }
+        .summary .date-line.missing { background: #FFF1F4; outline: 1.5px solid var(--pink); }
+        .summary .date-line .date-in { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; padding: 0; border: 0; cursor: pointer; z-index: 2; -webkit-appearance: none; appearance: none; }
+        .date-in { display: none; }
+        .summary .date-line .date-in { display: block; }
         /* الأيقونات عمود واحد على اليسار، والكلام على يمينها */
         .summary .vis { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
         .summary .line dd:has(.vis) { flex: 1; }
@@ -534,8 +542,8 @@
         </section>
 
         <section class="panel" data-panel="4">
-            <div class="section-title">{{ __('cake_ar.so.date_title') }}</div>
-            <input type="date" id="delivery-date">
+            {{-- التاريخ ينختار من صف "تاريخ الاستلام" في الملخص (مثل الكعكة الخاصة) --}}
+            <input type="date" id="delivery-date" class="date-in" aria-label="{{ __('cake_ar.so.date_title') }}">
             <div class="summary" id="summary"></div>
             <div class="message error" id="submit-message"></div>
             <button type="button" class="btn" id="submit">{{ __('cake_ar.shop.submit') }}</button>
@@ -1006,6 +1014,7 @@
 
         // ===== المحادثة: الزبون يكتب، الذكاء يرد أو يسأل، والتعديل على الصورة اللي فوق =====
         const chatUrl = "{{ route('shop.ai.chat', $product['id']) }}";
+        const dateInput = document.getElementById('delivery-date');
         const editUrl = "{{ route('shop.ai.edit', $product['id']) }}";
         const chatMessages = [];
         // الذكاء الاصطناعي "يفكر" شوي قبل ما يرد: ثلاث نقاط تتحرك، وأقل مدة ثانية ونص حتى للردود السريعة
@@ -1154,6 +1163,30 @@
             if (NO_WRITING.test(short)) return '';
             return extractWriting(text) ?? cleanWriting(text);
         };
+        // وش نعرف عن الكتابة، يروح للذكاء الاصطناعي مع كل رسالة
+        const writingState = () => cakeWriting === null ? { writing_state: 'unknown' }
+            : cakeWriting === SAME_WRITING ? { writing_state: 'same' }
+            : cakeWriting ? { writing_state: 'text', writing: cakeWriting.slice(0, 120) } : { writing_state: 'none' };
+        // الذكاء الاصطناعي فهم الكتابة من كلام الزبون
+        function applyWriting(answer) {
+            const st = answer.writing_status;
+            if (st === 'none') cakeWriting = '';
+            else if (st === 'same') cakeWriting = SAME_WRITING;
+            else if (st === 'text' && answer.writing) cakeWriting = answer.writing;
+            askingWriting = cakeWriting === null;
+        }
+        // احتياط لو الذكاء الاصطناعي ما رد: الطريقة القديمة
+        function localFirst(text) {
+            const short = text.replace(/[.!؟?،,\s]+/g, ' ').trim();
+            if (cakeWriting === null) {
+                cakeWriting = askingWriting ? readWriting(text) : extractWriting(text);
+                askingWriting = cakeWriting === null;
+                return { action: 'ask', reply: cakeWriting === null ? t('ask_writing') : t('writing_done') };
+            }
+            return YES.test(short) ? { action: 'generate', reply: '', note: '' }
+                : NO.test(short) && short.split(' ').length <= 3 ? { action: 'skip', reply: t('no_more') }
+                : null;
+        }
         // قبل أول صورة: وصف الزبون (يروح مع الطلب حتى لو ما ولّد صورة)، والرد على سؤال "تبين أولّد؟"
         const pendingFirst = [];
         const firstChat = [];
@@ -1196,52 +1229,25 @@
             if (!aiImages.length) {
                 if (files.length) { refFiles = [...refFiles, ...files].slice(0, MAX_REFERENCES); renderRefs(); }
                 if (!canGenerate()) { await thinking(); bubble('assistant', t('clear') + t('no_more')); keepNote(text); showNext(); return; }
-                // رد الزبون على سؤال الكتابة
-                if (askingWriting) {
-                    askingWriting = false;
-                    cakeWriting = readWriting(text);
-                    const reply = t('writing_done');
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
-                    renderSummary($('summary'));
-                    await thinking();
-                    bubble('assistant', reply);
-                    return;
-                }
-                if (!pendingFirst.length) {
-                    pendingFirst.push(text === t('edit_by_refs') ? '' : text);
-                    keepNote(text);
-                    const found = extractWriting(text);
-                    let reply;
-                    if (found) { cakeWriting = found; reply = t('writing_done'); }
-                    else { askingWriting = true; reply = t('ask_writing'); }
-                    firstChat.push({ role: 'user', content }, { role: 'assistant', content: reply });
-                    renderSummary($('summary'));
-                    await thinking();
-                    bubble('assistant', reply);
-                    return;
-                }
-                // الزبون صحّح الكتابة ("لا قصدي بس تكتب HAPPY DAY"): نحدّثها
-                const fixed = extractWriting(text);
-                if (fixed) { cakeWriting = fixed; renderSummary($('summary')); }
+                // مثل الكعكة الخاصة: الذكاء الاصطناعي يفهم كل رسالة (الكتابة على الكيكة، يبي صورة ولا لا، أو أي شي ثاني)
                 firstChat.push({ role: 'user', content });
                 const typing = bubble('assistant typing', '');
                 const started = Date.now();
                 $('chat-send').disabled = true;
+                const answeringWriting = askingWriting; // آخر سؤال كان عن الكتابة: رده مو جزء من الوصف
                 let answer;
                 try {
                     const res = await fetch(chatUrl, {
                         method: 'POST',
                         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
-                        body: JSON.stringify({ ...specs(), stage: 'first', messages: firstChat.slice(-12) }),
+                        body: JSON.stringify({ ...specs(), stage: 'first', messages: firstChat.slice(-12), ...writingState() }),
                     });
                     answer = await res.json();
                     if (!res.ok) throw new Error((answer.errors && Object.values(answer.errors)[0]?.[0]) || answer.message || t('error_retry'));
+                    applyWriting(answer);
                 } catch (e) {
                     // ما رد الذكاء الاصطناعي: نفهم الردود الواضحة بنفسنا
-                    const short = text.replace(/[.!؟?،,\s]+/g, ' ').trim();
-                    answer = YES.test(short) ? { action: 'generate', reply: '', note: '' }
-                        : NO.test(short) && short.split(' ').length <= 3 ? { action: 'skip', reply: t('no_more') }
-                        : null;
+                    answer = localFirst(text);
                     if (!answer) {
                         typing.remove(); firstChat.pop();
                         $('chat-message').textContent = e.message;
@@ -1252,10 +1258,13 @@
                 }
                 await thinkRest(started);
                 typing.remove();
+                renderSummary($('summary'));
                 if (answer.reply) { bubble('assistant', answer.reply); firstChat.push({ role: 'assistant', content: answer.reply }); }
                 if (answer.action === 'ask') {
-                    pendingFirst.push(text);
-                    keepNote(text);
+                    if (!(answeringWriting && cakeWriting !== null)) {
+                        pendingFirst.push(text === t('edit_by_refs') ? '' : text);
+                        keepNote(text);
+                    }
                 } else if (answer.action === 'skip') {
                     showNext();
                 } else if (answer.action === 'generate') {
@@ -1345,24 +1354,36 @@
                 ...(shape() === 'cone' ? [] : [[t('sum_layers'), visual(layersPic(state.layers), t('layers_n', { n: state.layers }))]]),
                 [t('sum_flavor'), state.flavor ? visual(imgPic(flavorPic(state.flavor), '🍰'), itemName(state.flavor)) : '—'],
                 [t('sum_filling'), state.filling ? visual(imgPic(fillingPic(state.filling, state.flavor), '🍓'), itemName(state.filling)) : '—'],
-                [t('sum_date'), esc($('delivery-date').value || '—')],
                 ...($('ai-note').value.trim() ? [[t('sum_edit'), esc($('ai-note').value.trim())]] : []),
                 [t('sum_writing'), esc(writingLabel())],
             ];
-            box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+            const picked = dateInput.value;
+            const dateText = picked ? new Date(picked + 'T12:00').toLocaleDateString(LOCALE === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) : t('pick_date');
+            const calendar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>';
+            const main = box.id === 'summary';
+            const dateRow = `<div class="line date-line${picked ? '' : ' empty'}"><dt>${t('sum_date')}</dt><dd>${esc(dateText)}${main ? calendar : ''}</dd></div>`;
+            if (main && dateInput.parentNode === box) box.after(dateInput); // ما ينمسح مع الملخص
+            box.innerHTML = `<dl>${rows.map(([k, v]) => `<div class="line"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}${dateRow}
                 <div class="line"><dt>${t('sum_design')}</dt><dd class="design"><img src="${state.aiApproved ? state.aiImage : product.image}" alt=""></dd></div>
                 ${final < b ? `<div class="line"><dt>${t('before_discount')}</dt><dd class="old">${b}</dd></div>` : ''}
                 <div class="line total"><dt>${t('total')}</dt><dd>${money(final)}</dd></div></dl>`;
+            if (main) box.querySelector('.date-line').appendChild(dateInput);
         }
 
-        // تاريخ الاستلام: من بكرة وطالع
+        // تاريخ الاستلام: من بكرة وطالع، وينفتح التقويم من صف التاريخ في الملخص
         $('delivery-date').addEventListener('input', () => renderSummary($('summary')));
+        $('delivery-date').addEventListener('click', e => { try { e.target.showPicker(); } catch {} });
         const minDate = new Date(); minDate.setDate(minDate.getDate() + 1);
         $('delivery-date').min = minDate.toISOString().slice(0, 10);
         $('submit').addEventListener('click', () => {
             const missing = [];
             if (product.stuffings.length && !state.filling) missing.push(t('sum_filling'));
-            if (!$('delivery-date').value) missing.push(t('sum_date'));
+            if (!dateInput.value) {
+                missing.push(t('sum_date'));
+                const row = $('summary').querySelector('.date-line');
+                row?.classList.add('missing');
+                row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
             if (missing.length) { $('submit-message').textContent = t('complete') + missing.join(t('list_sep')); return; }
             $('submit-message').textContent = '';
             renderSummary($('modal-summary'));
