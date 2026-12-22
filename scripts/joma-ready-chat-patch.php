@@ -96,7 +96,7 @@ function a20ChatSend() {
     protocol: 'joma-ready-ai-v2', type: 'chat', token, id: Number(j.value.id), size: Number(Y.value), layers,
     previewShape: shape === jomaReadyProfile.value.original ? '' : shape,
     stage: jomaReadyAiHistory.value.length ? '' : 'first', writingState: a20Writing.state, writing: a20Writing.text,
-    messages: a20Chat.value.filter(m => m.role === 'user' || m.role === 'assistant').slice(-40),
+    messages: a20Chat.value.filter(m => m.role === 'user' || m.role === 'assistant').slice(-40).map(m => ({ role: m.role, content: String(m.content) })),
   }, jomaReadyArOrigin); } catch (_) { a20ChatToken = undefined; a20ChatBusy.value = false; jomaReadyAiError.value = 'تعذّر الإرسال (AI_SEND). حدّثي الصفحة وجربي.'; }
 }
 function a20ChatReceive(message) {
