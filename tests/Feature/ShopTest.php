@@ -205,6 +205,15 @@ class ShopTest extends TestCase
         rmdir($dir);
     }
 
+    public function test_product_page_has_an_ar_only_mode_for_the_store_ar_button(): void
+    {
+        $this->fakeShop();
+
+        $this->get('/products/1305?ar=1&shape=round&size=9&layers=2')->assertOk()
+            ->assertSee('ar-only-hint', false)
+            ->assertSee("fromStore.get('ar') === '1'", false);
+    }
+
     public function test_a_product_from_another_category_is_fetched_on_its_own(): void
     {
         Http::fake([
