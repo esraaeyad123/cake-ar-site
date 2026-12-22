@@ -257,6 +257,24 @@ class ShopTest extends TestCase
             && str_contains($r['messages'][0]['content'], '"generate"|"skip"|"ask"'));
     }
 
+    public function test_ready_page_chat_keeps_the_product_shape(): void
+    {
+        config(['services.openai.key' => 'test-key']);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->fakeShop();
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => json_encode(
+                ['reply' => 'وش تبين نكتب على الكيكة؟', 'action' => 'ask', 'note' => 'وردي', 'writing_status' => 'unknown'], JSON_UNESCAPED_UNICODE)]]]]),
+        ]);
+
+        $this->get('/products/ready-ai-frame')->assertSee("type: 'chat-result'", false);
+        $this->postJson('/products/1305/ai/chat', ['shape' => 'original', 'size' => 4, 'layers' => 2, 'stage' => 'first',
+            'writing_state' => 'unknown', 'messages' => [['role' => 'user', 'content' => 'خليها وردي']]])
+            ->assertOk()->assertJsonPath('action', 'ask');
+
+        Http::assertSent(fn ($r) => str_contains($r['messages'][0]['content'] ?? '', 'SAME shape as the cake in image 1'));
+    }
+
     public function test_product_chat_understands_the_writing_like_the_special_order(): void
     {
         config(['services.openai.key' => 'test-key']);
