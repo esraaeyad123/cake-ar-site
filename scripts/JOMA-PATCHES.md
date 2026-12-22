@@ -33,6 +33,7 @@
 | 22 | قسم الوصف: نشيل رسائل المعلومات (مثل "تم توليد الصورة…") وقسم "الصور المرجعية" (الأخطاء تظل تطلع) | `joma-ai-notes-patch.php` | (يطبعها السكربت: `index.php.before-ai-notes-…`) |
 | 23 | صفحة المنتج الجديدة (الكيكة الجاهزة): تشغيلها على منتج زيادة (مثل 312) في ملف الإعداد `joma-interactive-mode-v10.json` | `joma-ready-select-patch.php 312` | (يطبعها السكربت: `joma-interactive-mode-v10.json.before-select-312-…`) |
 | 24 | صفحة المنتج الجديدة (312 بس): الملخص بالصور، الصورة كاملة وثابتة فوق في الجوال، والضغط عليها يكبّرها | `joma-ready-look-patch.php` | (يطبعها السكربت: `…js.before-ready-look-…` و `index-spa-legacy.html.before-ready-look-…`) |
+| 25 | تكملة 24: خط صفحة المنتج نفس خط ar.jomacake.com، وأيقونة المقاس في الملخص بشكل الكيكة الصحيح | `joma-ready-look2-patch.php` | (يطبعها السكربت: `….before-ready-look2-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
