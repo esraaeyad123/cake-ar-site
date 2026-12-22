@@ -31,27 +31,31 @@ Route::post('/special-order/review', [SpecialOrderController::class, 'review'])
     ->name('special-order.review');
 
 // عينة طلب منتجات جوماكيك الجاهزة: صفحات مستقلة، "مراجعة الطلب" تعرض الملخص فقط
+use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\ShopAiController;
 use App\Http\Controllers\ShopController;
 
 Route::get('/products', [ShopController::class, 'index'])->name('shop.index');
+// صفحة الذكاء المخفية اللي تستخدمها صفحة المنتج الجديدة في jomacake.com (صفحة عوض)
+Route::view('/products/ready-ai-frame', 'shop.ready-cake-ai-frame')->name('shop.ready-ai-frame');
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('shop.show');
-Route::post('/products/{id}/ai', [\App\Http\Controllers\ShopAiController::class, 'generate'])
+Route::post('/products/{id}/ai', [ShopAiController::class, 'generate'])
     ->whereNumber('id')
     ->middleware('throttle:5,1')
     ->name('shop.ai');
-Route::post('/products/{id}/ai/chat', [\App\Http\Controllers\ShopAiController::class, 'chat'])
+Route::post('/products/{id}/ai/chat', [ShopAiController::class, 'chat'])
     ->whereNumber('id')
     ->middleware('throttle:20,1')
     ->name('shop.ai.chat');
-Route::post('/products/{id}/ai/edit', [\App\Http\Controllers\ShopAiController::class, 'edit'])
+Route::post('/products/{id}/ai/edit', [ShopAiController::class, 'edit'])
     ->whereNumber('id')
     ->middleware('throttle:5,1')
     ->name('shop.ai.edit');
-Route::get('/products/ai/{job}', [\App\Http\Controllers\ShopAiController::class, 'status'])
+Route::get('/products/ai/{job}', [ShopAiController::class, 'status'])
     ->middleware('throttle:60,1')
     ->name('shop.ai.status');
 
 // موجز طلبات المطبخ: جدول اليوم (المقاسات × الحشوات) من API لوحة تحكم جوماكيك، مع طباعة / PDF
-Route::get('/kitchen', [\App\Http\Controllers\KitchenController::class, 'show'])
+Route::get('/kitchen', [KitchenController::class, 'show'])
     ->middleware('throttle:30,1')
     ->name('kitchen.show');

@@ -23,4 +23,7 @@ return [
     'image_quality' => env('SHOP_IMAGE_QUALITY', 'medium'),
     // رسائل المحادثة مع الذكاء الاصطناعي لكل زائر (0 = بدون حد)
     'chat_limit' => (int) env('SHOP_CHAT_LIMIT', 60),
+    // صفحة المنتج الجديدة في jomacake.com: نسخة من صورة الذكاء تنحفظ في مجلد طلبات جوماكيك
+    // (يطلع رابطها /storage/orders/customer_product_attachments/ready/<المنتج>/<رقم>.png وتنرفق مع الطلب)
+    'ready_order_dir' => env('JOMA_READY_ORDER_DIR', '/home/jomawqgx/public_html/jomacake/storage/orders/customer_product_attachments/ready'),
 ];

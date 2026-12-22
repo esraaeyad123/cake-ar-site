@@ -160,6 +160,51 @@ class ShopTest extends TestCase
         $this->getJson('/products/ai/job-12345678')->assertOk()->assertJsonPath('status', 'done');
     }
 
+    public function test_ready_page_on_jomacake_gets_its_frame_and_an_order_copy_of_the_image(): void
+    {
+        Storage::fake('public');
+        $dir = sys_get_temp_dir().'/joma-ready-'.uniqid();
+        config(['services.openai.key' => 'test-key', 'shop.ai_limit' => 5, 'shop.ready_order_dir' => $dir]);
+        $this->fakeShop();
+        $this->fakeOpenAi();
+
+        $this->get('/products/ready-ai-frame?v=131')->assertOk()->assertSee('joma-ready-ai-v2', false);
+
+        // نفس شكل المنتج، ومع شكل معاينة يصير بالشكل المطلوب
+        $first = $this->post('/products/1305/ai', [
+            'shape' => 'original', 'size' => 9, 'layers' => 2, 'note' => 'خلي اللون وردي',
+            'ready_order_image' => '1', 'job' => 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+        ], ['Accept' => 'application/json'])->assertOk();
+        $hash = hash('sha256', 'png');
+        $first->assertJsonPath('order_image', "/storage/orders/customer_product_attachments/ready/1305/{$hash}.png");
+        $this->assertFileExists("{$dir}/1305/{$hash}.png");
+        $this->getJson('/products/ai/f47ac10b-58cc-4372-a567-0e02b2c3d479')->assertJsonPath('order_image', "/storage/orders/customer_product_attachments/ready/1305/{$hash}.png");
+
+        $this->post('/products/1305/ai', [
+            'shape' => 'original', 'preview_shape' => 'heart', 'size' => 9, 'layers' => 2,
+            'ready_order_image' => '1', 'job' => 'f47ac10b-58cc-4372-a567-0e02b2c3d480',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->post('/products/1305/ai/edit', [
+            'shape' => 'original', 'size' => 9, 'layers' => 2, 'instruction' => 'زيدي ورد',
+            'image' => basename($first->json('image')), 'ready_order_image' => '1', 'job' => 'f47ac10b-58cc-4372-a567-0e02b2c3d481',
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('order_image', "/storage/orders/customer_product_attachments/ready/1305/{$hash}.png");
+
+        $prompts = collect(Http::recorded())->filter(fn ($pair) => $pair[0]->url() === 'https://api.openai.com/v1/images/edits')
+            ->map(fn ($pair) => collect($pair[0]->data())->firstWhere('name', 'prompt')['contents'])->values();
+        $this->assertStringContainsString('SAME shape as the cake in image 1', $prompts[0]);
+        $this->assertStringContainsString('HEART-shaped', $prompts[1]);
+        $this->assertStringContainsString('زيدي ورد', $prompts[2]);
+
+        // صفحتنا ما تطلب نسخة للطلب
+        $this->post('/products/1305/ai', ['shape' => 'round', 'size' => 9, 'layers' => 2, 'job' => 'job-plain-123'], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonMissingPath('order_image');
+
+        array_map('unlink', glob("{$dir}/1305/*"));
+        rmdir("{$dir}/1305");
+        rmdir($dir);
+    }
+
     public function test_ai_needs_a_shape_and_respects_the_limit(): void
     {
         config(['services.openai.key' => 'test-key', 'shop.ai_limit' => 1]);
@@ -262,4 +307,3 @@ class ShopTest extends TestCase
         ])->assertStatus(422);
     }
 }
-
