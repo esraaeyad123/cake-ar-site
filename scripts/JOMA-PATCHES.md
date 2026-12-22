@@ -31,6 +31,7 @@
 | 20 | إخفاء الشريط اللي تحت (جوماكيك، حلى، كعكة خاصة، قهوة، هدايا) في صفحة الكعكة الخاصة بس | `joma-hide-bottom-nav-patch.php` | (يطبعها السكربت: `index.php.before-hide-bottom-nav-…`) |
 | 21 | تكملة 20: قاعدة أقوى لإخفاء الشريط اللي تحت (nav.bottom-nav) | `joma-hide-bottom-nav2-patch.php` | (يطبعها السكربت: `index.php.before-hide-bottom-nav2-…`) |
 | 22 | قسم الوصف: نشيل رسائل المعلومات (مثل "تم توليد الصورة…") وقسم "الصور المرجعية" (الأخطاء تظل تطلع) | `joma-ai-notes-patch.php` | (يطبعها السكربت: `index.php.before-ai-notes-…`) |
+| 23 | صفحة المنتج الجديدة (الكيكة الجاهزة): تشغيلها على منتج زيادة (مثل 312) في ملف الإعداد `joma-interactive-mode-v10.json` | `joma-ready-select-patch.php 312` | (يطبعها السكربت: `joma-interactive-mode-v10.json.before-select-312-…`) |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
