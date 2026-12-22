@@ -205,6 +205,21 @@ class ShopTest extends TestCase
         rmdir($dir);
     }
 
+    public function test_a_product_from_another_category_is_fetched_on_its_own(): void
+    {
+        Http::fake([
+            self::API.'/shop/312' => Http::response(['cake' => [
+                'id' => 312, 'enabled' => '1', 'is_active' => '1', 'name_ar' => null, 'image_url' => 'https://jomacake.com/api/public/products/312.jpg',
+                'sizes' => [['id' => 2, 'people_number' => '1-2 people']], 'variations' => [$this->variation(2, '4', 85, 0, 0)], 'discounts' => [],
+            ]]),
+            self::API.'/shop/999' => Http::response(['success' => false], 404),
+        ]);
+        $this->fakeShop();
+
+        $this->get('/products/312')->assertOk()->assertSee('312');
+        $this->get('/products/999')->assertNotFound();
+    }
+
     public function test_ai_needs_a_shape_and_respects_the_limit(): void
     {
         config(['services.openai.key' => 'test-key', 'shop.ai_limit' => 1]);
