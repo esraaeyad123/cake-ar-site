@@ -1378,7 +1378,7 @@
                 [t('sum_writing'), esc(writingLabel())],
             ];
             const picked = dateInput.value;
-            const dateText = picked ? new Date(picked + 'T12:00').toLocaleDateString(LOCALE === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) : t('pick_date');
+            const dateText = picked ? new Date(picked + 'T12:00').toLocaleDateString(LOCALE === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
             const calendar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>';
             const main = box.id === 'summary';
             const dateRow = `<div class="line date-line${picked ? '' : ' empty'}"><dt>${t('sum_date')}</dt><dd>${esc(dateText)}${main ? calendar : ''}</dd></div>`;
