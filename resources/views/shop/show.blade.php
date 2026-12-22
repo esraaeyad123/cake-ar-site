@@ -241,6 +241,12 @@
         .price-card .old { font-size: 11px; color: var(--muted); text-decoration: line-through; font-weight: 700; }
         .price-card .off { display: inline-block; background: var(--pink); color: #fff; border-radius: 8px; padding: 1px 6px; font-size: 10px; font-weight: 800; margin-top: 2px; }
         .photo-view { position: absolute; inset: 0; background: var(--bg); display: none; z-index: 2; }
+        /* جاية من زر AR في صفحة المنتج الجديدة في jomacake.com: المجسم وزر AR بس */
+        .ar-only-hint { display: none; }
+        .ar-only .steps, .ar-only .sample-tag { display: none; }
+        .ar-only .ar-only-hint { display: block; margin: 14px 16px; padding: 12px 14px; border-radius: 14px; background: var(--pink-soft); color: var(--ink); font-size: 14px; font-weight: 700; text-align: center; }
+        .ar-only #ar-btn { animation: ar-pulse 1.4s ease-in-out infinite; }
+        @keyframes ar-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(212, 83, 126, .18); } }
         .photo-view.show { display: block; }
         .photo-view { background: #F7F2F4; }
         .photo-view img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
@@ -442,6 +448,7 @@
     </div>
     </div>
 
+    <div class="ar-only-hint">{{ __('cake_ar.shop.ar_only_hint') }}</div>
     <div class="steps">
     <div class="product-head">
         @if (\App\Services\ShopProducts::localName($product))<h1>{{ \App\Services\ShopProducts::localName($product) }}</h1>@endif
@@ -1410,6 +1417,19 @@
             $('done-modal').classList.add('show');
         });
         $('close-modal').addEventListener('click', () => $('done-modal').classList.remove('show'));
+
+        // جاية من زر AR في صفحة المنتج الجديدة في jomacake.com: نفس الشكل والمقاس والطبقات، والمجسم ظاهر
+        const fromStore = new URLSearchParams(location.search);
+        if (fromStore.get('ar') === '1') {
+            const c = shapes.find(x => x.key === fromStore.get('shape'));
+            if (c) state.card = c;
+            const s = sizesOf(shape()).find(x => String(x.id) === fromStore.get('size'));
+            if (s) state.size = s;
+            const n = Number(fromStore.get('layers'));
+            if (s && layersOf(shape(), s).includes(n)) state.layers = n;
+            document.body.classList.add('ar-only');
+            $('photo-view').classList.remove('show');
+        }
 
         renderShapes();
         renderSizes();

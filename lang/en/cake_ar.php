@@ -152,6 +152,7 @@ return [
         'tax_included' => 'VAT included',
         'tax_included_paren' => '(VAT included)',
         'serial' => 'Serial no.:',
+        'ar_only_hint' => 'Tap AR to see the cake on your table in the shape and size you chose.',
         'size_label' => 'Size:',
         'price_label' => 'Price:',
         'tab_shape' => 'Shape',
