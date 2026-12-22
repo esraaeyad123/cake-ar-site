@@ -34,6 +34,8 @@ class ShopAiController extends Controller
         'dome' => ['a smooth DOME (half-sphere), round when seen from above', 'NOT a flat-topped cylinder, NOT heart-shaped, with NO ears'],
         'cone' => ['a tall CONE tapering to a point', 'NOT a cylinder, NOT round-topped'],
         'sunset' => ['a HALF-CIRCLE standing upright on its flat edge', 'NOT a full round cake, NOT heart-shaped'],
+        // صفحة المنتج الجديدة في jomacake.com: نفس شكل الكيكة اللي في الصورة
+        'original' => ['the SAME shape as the cake in image 1', 'do NOT change its shape'],
     ];
 
     public function generate(Request $request, int $id, ShopProducts $shop)
@@ -51,11 +53,12 @@ class ShopAiController extends Controller
             'references' => ['nullable', 'array', 'max:'.self::MAX_REFERENCES],
             'references.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
             'job' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
-        ], [
+        ] + self::READY_RULES, [
             'note.max' => __('cake_ar.srv.desc_long'),
             'references.max' => __('cake_ar.srv.max_refs', ['n' => self::MAX_REFERENCES]),
         ]);
 
+        $data = $this->readyShape($data);
         $size = collect($product['sizes'])->firstWhere('id', (int) $data['size']);
         if (! $size) {
             return response()->json(['message' => __('cake_ar.srv.size_unavailable')], 422);
@@ -119,7 +122,7 @@ class ShopAiController extends Controller
         Storage::disk('public')->put($path, base64_decode($image));
         $this->rememberImage($path);
 
-        return $this->finish($request, $job, 200, ['image' => asset('storage/'.$path)]);
+        return $this->finish($request, $job, 200, ['image' => asset('storage/'.$path)] + $this->readyOrderImage($request, $product, $path));
     }
 
     /**
@@ -219,7 +222,7 @@ class ShopAiController extends Controller
             $response = $pending->post('https://api.openai.com/v1/images/edits', [
                 'model' => config('services.openai.image_model'),
                 'prompt' => SimplePrompt::on()
-                    ? SimplePrompt::edit($outline, "{$data['shape']}, 1 tier, {$size['inch']} inches, {$data['layers']} sponge layers", 'a square '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board', $data['instruction'], $data['previous'] ?? [], (bool) $request->file('references'))
+                    ? SimplePrompt::edit($outline, ($data['shape'] === 'original' ? 'same shape as now' : $data['shape']).", 1 tier, {$size['inch']} inches, {$data['layers']} sponge layers", 'a square '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board', $data['instruction'], $data['previous'] ?? [], (bool) $request->file('references'))
                     : "HARD RULE (most important): the cake must stay {$outline}, with exactly ONE tier, {$notShapes}. "
                     .'This image is the customer\'s current cake design from JOMACAKE bakery. Apply ONLY these new changes: '.$data['instruction'].' '
                     .$this->keepText($data['previous'] ?? [])
@@ -253,7 +256,7 @@ class ShopAiController extends Controller
         Storage::disk('public')->put($newPath, base64_decode($image));
         $this->rememberImage($newPath);
 
-        return $this->finish($request, $job, 200, ['image' => asset('storage/'.$newPath)]);
+        return $this->finish($request, $job, 200, ['image' => asset('storage/'.$newPath)] + $this->readyOrderImage($request, $product, $newPath));
     }
 
     /**
@@ -268,19 +271,58 @@ class ShopAiController extends Controller
             'shape' => ['required', 'in:'.implode(',', array_keys(self::OUTLINES))],
             'size' => ['required', 'integer'],
             'layers' => ['required', 'integer', 'between:1,4'],
-        ] + $rules, [
+        ] + self::READY_RULES + $rules, [
             'messages.*.content.max' => __('cake_ar.srv.message_long'),
         ]);
 
         $size = collect($product['sizes'])->firstWhere('id', (int) $data['size']);
         abort_unless($size, 422, __('cake_ar.srv.size_unavailable'));
 
-        return [$product, $size, $data];
+        return [$product, $size, $this->readyShape($data)];
     }
 
     /**
      * التعديلات السابقة اللي طلعت منها الصورة الحالية، وقاعدة إن أي شي ما انطلب ما يتغير
      */
+    /**
+     * صفحة المنتج الجديدة في jomacake.com ترسل شكل المعاينة لحاله (preview_shape) وتبي نسخة للطلب
+     */
+    private const READY_RULES = [
+        'preview_shape' => ['nullable', 'in:round,heart,star,dome,cone,sunset'],
+        'ready_order_image' => ['nullable', 'boolean'],
+    ];
+
+    private function readyShape(array $data): array
+    {
+        if ($data['shape'] === 'original' && filled($data['preview_shape'] ?? null)) {
+            $data['shape'] = $data['preview_shape'];
+        }
+
+        return $data;
+    }
+
+    /**
+     * نسخة من الصورة في مجلد طلبات جوماكيك عشان تنرفق مع الطلب، والاسم من محتواها
+     */
+    private function readyOrderImage(Request $request, array $product, string $path): array
+    {
+        $dir = rtrim((string) config('shop.ready_order_dir'), '/');
+        if (! $request->boolean('ready_order_image') || $dir === '') {
+            return [];
+        }
+
+        $bytes = Storage::disk('public')->get($path);
+        $name = hash('sha256', $bytes).'.png';
+        $folder = $dir.'/'.(int) $product['id'];
+        if ((! is_dir($folder) && ! @mkdir($folder, 0755, true)) || @file_put_contents($folder.'/'.$name, $bytes) === false) {
+            Log::warning('shop AI ready order image not saved', ['product' => $product['id'], 'dir' => $folder]);
+
+            return [];
+        }
+
+        return ['order_image' => '/storage/orders/customer_product_attachments/ready/'.(int) $product['id'].'/'.$name];
+    }
+
     private function keepText(array $previous): string
     {
         $previous = array_values(array_filter(array_map('trim', $previous)));
@@ -331,7 +373,7 @@ class ShopAiController extends Controller
             // صورة 1 = المنتج (التصميم)، صورة 2 = المجسم (الشكل)، وبعدها صور الزبون
             return 'Image 1 is a real JOMACAKE cake: recreate it with the SAME design (same colours, decorations and details). '
                 .($withShapeImage ? 'Image 2 is a plain grey mock-up of the required cake: use it ONLY for the shape, size and proportions. ' : '')
-                ."Build that design onto this cake: {$data['shape']}, 1 tier, {$size['inch']} inches, {$layers} sponge layers. "
+                .'Build that design onto this cake: '.($data['shape'] === 'original' ? 'the same shape as image 1' : $data['shape']).", 1 tier, {$size['inch']} inches, {$layers} sponge layers. "
                 .($withReferences ? "Images {$refIndex} and after are the customer's photos for the requested changes; take only what they ask for. " : '')
                 .(filled($data['note'] ?? null) ? "Customer changes: {$data['note']}. " : '')
                 .(filled($data['writing'] ?? null) ? "Write exactly this text on the cake: \"{$data['writing']}\". " : '')
