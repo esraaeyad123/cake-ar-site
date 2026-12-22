@@ -51,7 +51,36 @@ class ShopProducts
 
     public function find(int $id): ?array
     {
-        return collect($this->all())->firstWhere('id', $id);
+        return collect($this->all())->firstWhere('id', $id) ?? $this->single($id);
+    }
+
+    /**
+     * منتج من قسم ثاني (مثلًا صفحة المنتج الجديدة في jomacake.com): نجيبه لحاله من المتجر
+     */
+    private function single(int $id): ?array
+    {
+        if ($id < 1) {
+            return null;
+        }
+
+        return Cache::remember("shop.product.{$id}", now()->addMinutes(config('shop.cache_minutes')), function () use ($id) {
+            try {
+                $row = Http::acceptJson()->timeout(8)
+                    ->get(rtrim(config('cake_ar.pricing.api_url'), '/')."/shop/{$id}")->throw()->json('cake');
+            } catch (Throwable $e) {
+                Log::warning('Jomacake shop product unavailable', ['id' => $id, 'error' => $e->getMessage()]);
+
+                return null;
+            }
+
+            if (! is_array($row) || (int) ($row['id'] ?? 0) !== $id
+                || ($row['is_active'] ?? '1') != '1' || ($row['enabled'] ?? '1') != '1') {
+                return null;
+            }
+            $product = $this->product($row);
+
+            return $product['sizes'] ? $product : null;
+        }) ?: null;
     }
 
     private function fetch(): array
