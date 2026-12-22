@@ -134,7 +134,6 @@ return [
         'missing_photo' => 'the cake photo (paperclip above)',
     ],
     'shop' => [
-        'pick_date' => 'Tap to pick a date',
         'title' => 'Shop',
         'writing_done' => 'Great, would you like me to generate the image with your changes? Or continue with the same product and your description?',
         'sum_date' => 'Pickup date',
