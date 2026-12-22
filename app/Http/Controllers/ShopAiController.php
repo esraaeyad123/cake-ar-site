@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Services\AiCakeChat;
 use App\Services\CakeStyle;
-use App\Services\SimplePrompt;
 use App\Services\ShopProducts;
+use App\Services\SimplePrompt;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -22,6 +23,7 @@ use Illuminate\Support\Str;
 class ShopAiController extends Controller
 {
     private const DIR = 'ai-cakes';
+
     private const MAX_REFERENCES = 6;
 
     // الشكل المطلوب من فوق، والأشكال اللي لازم ما يطلع عليها (لو صورة المنتج شكلها مختلف)
@@ -92,7 +94,7 @@ class ShopAiController extends Controller
             ]);
         } catch (ConnectionException) {
             return $this->finish($request, $job, 422, ['message' => __('cake_ar.srv.openai_unreachable')]);
-        } catch (\Illuminate\Http\Client\RequestException) {
+        } catch (RequestException) {
             return $this->finish($request, $job, 422, ['message' => __('cake_ar.srv.product_image_failed')]);
         }
 
@@ -126,11 +128,22 @@ class ShopAiController extends Controller
     public function chat(Request $request, int $id, ShopProducts $shop)
     {
         [$product, $size, $data] = $this->specs($request, $id, $shop, [
-            'messages' => ['required', 'array', 'min:1', 'max:20'],
+            'messages' => ['required', 'array', 'min:1', 'max:80'],
             'messages.*.role' => ['required', 'in:user,assistant'],
             'messages.*.content' => ['required', 'string', 'max:500'],
             'stage' => ['nullable', 'in:first'],
+            'writing_state' => ['nullable', 'in:unknown,none,same,text'],
+            'writing' => ['nullable', 'string', 'max:120'],
         ]);
+        // محادثة طويلة: نرسل آخر 20 رسالة بس بدل ما نرفض الطلب (مثل الكعكة الخاصة)
+        $data['messages'] = array_values(array_slice($data['messages'], -20));
+        // وش نعرف عن الكتابة على الكيكة (null = ما ندري لسا)
+        $writing = match ($data['writing_state'] ?? 'unknown') {
+            'none' => '',
+            'same' => '__same__',
+            'text' => filled($data['writing'] ?? null) ? $data['writing'] : null,
+            default => null,
+        };
 
         if (blank(config('services.openai.key'))) {
             return response()->json(['message' => __('cake_ar.srv.no_key')], 503);
@@ -146,7 +159,7 @@ class ShopAiController extends Controller
             $specs = "shape {$outline}; exactly ONE tier; size {$size['inch']} inches; {$data['layers']} sponge layers; a square JOMACAKE board with its logo label. The design comes from a JOMACAKE shop product.";
             // قبل أول صورة: يفهم رد الزبون (يولّد صورة ولا يكمّل على نفس الشكل والوصف)
             $answer = ($data['stage'] ?? null) === 'first'
-                ? app(AiCakeChat::class)->firstStep($specs, $data['messages'], true)
+                ? app(AiCakeChat::class)->firstStep($specs, $data['messages'], true, $writing)
                 : app(AiCakeChat::class)->reply($specs, $data['messages']);
         } catch (ConnectionException) {
             return response()->json(['message' => __('cake_ar.srv.openai_unreachable')], 422);
@@ -169,12 +182,14 @@ class ShopAiController extends Controller
         [$product, $size, $data] = $this->specs($request, $id, $shop, [
             'image' => ['required', 'string', 'regex:/^[A-Za-z0-9-]+-product-\d+\.png$/'],
             'instruction' => ['required', 'string', 'max:1000'],
-'references' => ['nullable', 'array', 'max:6'],
+            'references' => ['nullable', 'array', 'max:6'],
             'references.*' => ['image', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
-            'previous' => ['nullable', 'array', 'max:12'],
+            'previous' => ['nullable', 'array', 'max:40'],
             'previous.*' => ['string', 'max:1000'],
             'job' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
         ]);
+        // تعديلات كثيرة: نرسل آخر 12 بس بدل ما نرفض الطلب
+        $data['previous'] = array_values(array_slice($data['previous'] ?? [], -12));
 
         $path = self::DIR.'/'.$data['image'];
         if (! in_array($path, Cache::get($this->imagesKey(), []), true) || ! Storage::disk('public')->exists($path)) {
@@ -202,23 +217,23 @@ class ShopAiController extends Controller
                 $pending->attach('image[]', file_get_contents($file->getRealPath()), $file->getClientOriginalName(), ['Content-Type' => $file->getMimeType()]);
             }
             $response = $pending->post('https://api.openai.com/v1/images/edits', [
-                    'model' => config('services.openai.image_model'),
-                    'prompt' => SimplePrompt::on()
-                        ? SimplePrompt::edit($outline, "{$data['shape']}, 1 tier, {$size['inch']} inches, {$data['layers']} sponge layers", 'a square '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board', $data['instruction'], $data['previous'] ?? [], (bool) $request->file('references'))
-                        : "HARD RULE (most important): the cake must stay {$outline}, with exactly ONE tier, {$notShapes}. "
-                        .'This image is the customer\'s current cake design from JOMACAKE bakery. Apply ONLY these new changes: '.$data['instruction'].' '
-                        .$this->keepText($data['previous'] ?? [])
-                        // صور أرفقها الزبون مع رسالته للتوضيح
-                        .($request->file('references') ? 'The other images are reference photos the customer attached to explain this change: take from them only what the change asks for (an element, colour or style), never their cake shape or size. ' : '')
-                        .'Keep everything else exactly the same: the same cake shape, size and proportions, the same layers, '
-                        .'the same square board with the JOMACAKE label, the same camera angle, lighting and background. '
-                        .CakeStyle::rule()
-                        ."Real size: {$size['inch']} inches wide. A realistic professional bakery photo of ONE cake. No people, no hands. "
-                        ."Remember: {$outline}.",
-                    'size' => '1024x1024',
-                    'quality' => config('shop.image_quality') ?: config('services.openai.image_quality'),
-                    'n' => 1,
-                ]);
+                'model' => config('services.openai.image_model'),
+                'prompt' => SimplePrompt::on()
+                    ? SimplePrompt::edit($outline, "{$data['shape']}, 1 tier, {$size['inch']} inches, {$data['layers']} sponge layers", 'a square '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board', $data['instruction'], $data['previous'] ?? [], (bool) $request->file('references'))
+                    : "HARD RULE (most important): the cake must stay {$outline}, with exactly ONE tier, {$notShapes}. "
+                    .'This image is the customer\'s current cake design from JOMACAKE bakery. Apply ONLY these new changes: '.$data['instruction'].' '
+                    .$this->keepText($data['previous'] ?? [])
+                    // صور أرفقها الزبون مع رسالته للتوضيح
+                    .($request->file('references') ? 'The other images are reference photos the customer attached to explain this change: take from them only what the change asks for (an element, colour or style), never their cake shape or size. ' : '')
+                    .'Keep everything else exactly the same: the same cake shape, size and proportions, the same layers, '
+                    .'the same square board with the JOMACAKE label, the same camera angle, lighting and background. '
+                    .CakeStyle::rule()
+                    ."Real size: {$size['inch']} inches wide. A realistic professional bakery photo of ONE cake. No people, no hands. "
+                    ."Remember: {$outline}.",
+                'size' => '1024x1024',
+                'quality' => config('shop.image_quality') ?: config('services.openai.image_quality'),
+                'n' => 1,
+            ]);
         } catch (ConnectionException) {
             return $this->finish($request, $job, 422, ['message' => __('cake_ar.srv.openai_unreachable')]);
         }
@@ -229,8 +244,8 @@ class ShopAiController extends Controller
             Log::warning('shop AI edit failed', ['product' => $product['id'], 'code' => $code, 'message' => $message]);
 
             return $this->finish($request, $job, 422, ['message' => $code === 'moderation_blocked' || str_contains(strtolower($message), 'safety')
-                ? __('cake_ar.srv.refused_edit_character')
-                : __('cake_ar.srv.edit_failed')]);
+            ? __('cake_ar.srv.refused_edit_character')
+            : __('cake_ar.srv.edit_failed')]);
         }
 
         Cache::increment($this->usedKey());

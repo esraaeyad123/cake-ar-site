@@ -197,6 +197,28 @@ class ShopTest extends TestCase
             && str_contains($r['messages'][0]['content'], '"generate"|"skip"|"ask"'));
     }
 
+    public function test_product_chat_understands_the_writing_like_the_special_order(): void
+    {
+        config(['services.openai.key' => 'test-key']);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->fakeShop();
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => json_encode(
+                ['reply' => 'تمام، أولّد لك الصورة؟', 'action' => 'ask', 'note' => '', 'writing_status' => 'none', 'writing' => ''], JSON_UNESCAPED_UNICODE)]]]]),
+        ]);
+
+        // محادثة طويلة (أكثر من 20 رسالة) ما تنرفض
+        $messages = collect(range(1, 31))->map(fn ($n) => ['role' => $n % 2 ? 'user' : 'assistant', 'content' => "رسالة {$n}"])->all();
+        $this->postJson('/products/1305/ai/chat', ['shape' => 'star', 'size' => 4, 'layers' => 2, 'stage' => 'first',
+            'writing_state' => 'text', 'writing' => 'Happy Day', 'messages' => $messages])
+            ->assertOk()
+            ->assertJsonPath('writing_status', 'none');
+
+        Http::assertSent(fn ($r) => str_contains($r['messages'][0]['content'] ?? '', 'WRITING ON THE CAKE so far: exactly "Happy Day"')
+            && str_contains(json_encode($r['messages'], JSON_UNESCAPED_UNICODE), 'رسالة 31')
+            && ! str_contains(json_encode($r['messages'], JSON_UNESCAPED_UNICODE), 'رسالة 1"'));
+    }
+
     public function test_product_chat_knows_the_fixed_specs_and_edit_keeps_the_shape(): void
     {
         Storage::fake('public');

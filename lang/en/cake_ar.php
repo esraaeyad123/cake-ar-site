@@ -134,6 +134,7 @@ return [
         'missing_photo' => 'the cake photo (paperclip above)',
     ],
     'shop' => [
+        'pick_date' => 'Tap to pick a date',
         'title' => 'Shop',
         'writing_done' => 'Great, would you like me to generate the image with your changes? Or continue with the same product and your description?',
         'sum_date' => 'Pickup date',
@@ -170,7 +171,7 @@ return [
         'approved' => '✓ Design approved, it will appear in your order',
         'history' => 'Your generated images (tap one to choose it):',
         'chat_title' => '💬 Write to the AI',
-        'chat_hint' => 'Write the change you want (colour, an addition, writing…) and attach photos with + if you have any. Your first message shows you the cake, and each message after that edits it. Press the send key on your keyboard to send.',
+        'chat_hint' => 'Write the change you want, and attach photos with + if you have any.',
         'chat_placeholder' => 'e.g. Write Happy Birthday',
         'note_hint' => 'Write the change (colour, an addition…) and upload photos of what you want if you have any, and the AI will show you the cake in the shape and size you chose.',
         'note_placeholder' => 'e.g. Make it light pink and write Happy Birthday Sara',
