@@ -243,7 +243,12 @@
         .photo-view { position: absolute; inset: 0; background: var(--bg); display: none; z-index: 2; }
         .photo-view.show { display: block; }
         .photo-view { background: #F7F2F4; }
-        .photo-view img { width: 100%; height: 100%; object-fit: contain; }
+        .photo-view img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+        /* تكبير الصورة لما ينضغط عليها */
+        .zoom { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 8, 14, .92); display: none; align-items: center; justify-content: center; padding: 16px; }
+        .zoom.show { display: flex; }
+        .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+        .zoom button { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; color: var(--ink); font-size: 22px; font-weight: 800; line-height: 1; cursor: pointer; }
         .photo-view button { position: absolute; top: 12px; left: 12px; border: none; background: var(--ink); color: #fff; border-radius: 18px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
         .viewer-wrap .price-card { z-index: 3; }
         .product-head { max-width: 520px; margin: 0 auto; padding: 12px 16px 14px; }
@@ -255,7 +260,8 @@
             .visual { position: sticky; top: 0; box-shadow: 0 4px 8px -6px rgba(75,21,40,0.18); padding: 8px 16px 0; }
             .visual .viewer-wrap { border-radius: 16px; overflow: hidden; }
             .visual model-viewer { height: 34vh; min-height: 220px; max-height: 320px; aspect-ratio: auto; }
-            .visual .photo-view img { object-fit: cover; }
+            /* الصورة كاملة بدون قص (كانت تنقص من فوق وتحت في الجوال) */
+            .visual .photo-view img { object-fit: contain; }
             .visual .spec-bar { border-top: none; padding: 10px 0; }
         }
         @media (min-width: 860px) {
@@ -305,7 +311,7 @@
         .spec-bar .spec { font-size: 14px; gap: 6px; }
         .spec-bar .spec svg { width: 24px; height: 24px; }
         /* المحادثة */
-        .ai-chat { margin-top: 14px; border-top: 1px dashed var(--pink-line); padding-top: 12px; }
+        .ai-chat { margin-top: 0; padding-top: 0; }
         .ai-chat h4 { margin: 0 0 2px; font-size: 14px; }
         /* المحادثة تنسحب مع الصفحة نفسها (بدون صندوق سحب صغير داخلها، كان يتعارض مع سحب الصفحة) */
         .chat-thread { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; padding: 2px; }
@@ -557,6 +563,11 @@
     </div>
     </div>
 
+    <div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="{{ $title }}">
+        <button type="button" id="zoom-close" aria-label="{{ __('cake_ar.common.cancel') }}">×</button>
+        <img id="zoom-img" alt="{{ $title }}">
+    </div>
+
     <div class="modal center" id="ai-wait-modal" role="dialog" aria-live="polite">
         <div class="sheet">
             @include('partials.cake-loader')
@@ -798,6 +809,15 @@
 
         // صورة المنتج (أو التصميم المعتمد): تكبر فوق المجسم
         function setPhoto(url) { $('photo-big').src = url; }
+        // الضغط على الصورة يكبّرها، والضغط برا أو على × يسكّرها
+        function closeZoom() { $('zoom').classList.remove('show'); document.body.style.overflow = ''; }
+        $('photo-big').addEventListener('click', () => {
+            $('zoom-img').src = $('photo-big').src;
+            $('zoom').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        });
+        $('zoom').addEventListener('click', e => { if (e.target.id !== 'zoom-img') closeZoom(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
 
         // ===== الخطوات =====
         const tabs = [...document.querySelectorAll('.tab')];
