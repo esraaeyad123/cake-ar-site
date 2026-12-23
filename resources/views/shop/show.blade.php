@@ -244,6 +244,9 @@
         /* جاية من زر AR في صفحة المنتج الجديدة في jomacake.com: المجسم وزر AR بس */
         .ar-only-hint { display: none; }
         .ar-only .steps, .ar-only .sample-tag { display: none; }
+        /* مثل صفحة ar.jomacake.com: الشعار بس، بدون القائمة والسلة واللغة */
+        .ar-only .site-header nav, .ar-only .site-header .header-end { display: none; }
+        .ar-only .site-header { justify-content: center; }
         .ar-only .ar-only-hint { display: block; margin: 14px 16px; padding: 12px 14px; border-radius: 14px; background: var(--pink-soft); color: var(--ink); font-size: 14px; font-weight: 700; text-align: center; }
         .ar-only #ar-btn { animation: ar-pulse 1.4s ease-in-out infinite; }
         @keyframes ar-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(212, 83, 126, .18); } }
