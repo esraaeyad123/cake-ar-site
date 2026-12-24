@@ -214,6 +214,15 @@ class ShopTest extends TestCase
             ->assertSee("fromStore.get('ar') === '1'", false);
     }
 
+    public function test_ar_only_mode_can_run_inside_the_store_page_window(): void
+    {
+        $this->fakeShop();
+
+        $this->get('/products/1305?ar=1&embed=1')->assertOk()
+            ->assertSee("fromStore.get('embed') === '1'", false)
+            ->assertSee('.ar-embed .site-header { display: none; }', false);
+    }
+
     public function test_a_product_from_another_category_is_fetched_on_its_own(): void
     {
         Http::fake([

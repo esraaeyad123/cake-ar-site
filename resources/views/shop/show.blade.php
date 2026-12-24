@@ -249,6 +249,9 @@
         .ar-only .site-header { justify-content: center; }
         .ar-only .ar-only-hint { display: block; margin: 14px 16px; padding: 12px 14px; border-radius: 14px; background: var(--pink-soft); color: var(--ink); font-size: 14px; font-weight: 700; text-align: center; }
         .ar-only #ar-btn { animation: ar-pulse 1.4s ease-in-out infinite; }
+        /* داخل نافذة صفحة المنتج في jomacake.com: بدون هيدر */
+        .ar-embed .site-header { display: none; }
+        .ar-embed .ar-only-hint { margin-top: 10px; }
         @keyframes ar-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(212, 83, 126, .18); } }
         .photo-view.show { display: block; }
         .photo-view { background: #F7F2F4; }
@@ -1431,6 +1434,7 @@
             const n = Number(fromStore.get('layers'));
             if (s && layersOf(shape(), s).includes(n)) state.layers = n;
             document.body.classList.add('ar-only');
+            if (fromStore.get('embed') === '1') document.body.classList.add('ar-embed');
             $('photo-view').classList.remove('show');
         }
 
