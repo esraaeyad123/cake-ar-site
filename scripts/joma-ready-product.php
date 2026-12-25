@@ -51,7 +51,8 @@ if (! preg_match('~src="/assets/(joma-interactive[^"?]*\.js)[^"]*a20-ready=(\d+)
 }
 $jsFile = $root.'/assets/'.$m[1];
 $js = file_get_contents($jsFile);
-if (! preg_match('~const A20_PRODUCTS = \[([0-9, ]*)\];~', $js, $list)) {
+$all = str_contains($js, "const A20_PRODUCTS = 'all';");
+if (! $all && ! preg_match('~const A20_PRODUCTS = \[([0-9, ]*)\];~', $js, $list)) {
     stop('شغّلي أول (مرة وحدة بس): joma-ready-multi-patch.php');
 }
 
@@ -66,7 +67,7 @@ if (($config['mode'] ?? '') !== 'selected') {
     stop('الوضع في ملف الإعداد مو "selected"، كلّميني قبل لا نكمل.');
 }
 
-$products = array_values(array_filter(array_map('intval', explode(',', $list[1]))));
+$products = $all ? [] : array_values(array_filter(array_map('intval', explode(',', $list[1]))));
 $selected = is_array($config['selected'] ?? null) ? $config['selected'] : [];
 $profile = is_array($config['profiles'][$id] ?? null) ? $config['profiles'][$id] : [];
 $profile = array_merge(['ai' => true, 'references' => true, 'description' => true, 'gallery' => true, 'specs' => true, 'writing' => false], $profile);
@@ -74,7 +75,7 @@ $profile['original'] = $shape;
 $profile['shapes'] = [$shape];
 
 $sameProfile = ($config['profiles'][$id] ?? null) == $profile;
-if ($sameProfile && in_array($id, $selected, true) && in_array($id, $products, true)) {
+if ($sameProfile && in_array($id, $selected, true) && ($all || in_array($id, $products, true))) {
     echo "✅ المنتج {$id} شغال من قبل بشكل {$shapes[$shape]} بس، ما يحتاج شي.\n";
     exit(0);
 }
@@ -92,33 +93,33 @@ if ($newConfig === false || json_decode($newConfig, true) === null) {
 
 $newJs = $js;
 $newHtml = $html;
-if (! in_array($id, $products, true)) {
+if (! $all && ! in_array($id, $products, true)) {
     $products[] = $id;
     $newJs = str_replace($list[0], 'const A20_PRODUCTS = ['.implode(', ', $products).'];', $js);
     $newHtml = str_replace('a20-ready='.$m[2].'"', 'a20-ready='.($m[2] + 1).'"', $html);
 }
 
 if ($dryRun) {
-    echo "✅ تجربة بس: المنتج {$id} بيصير على الصفحة الجديدة بشكل {$shapes[$shape]} بس (المنتجات: ".implode(',', $products)."). ما تغيّر شي.\n";
+    echo "✅ تجربة بس: المنتج {$id} بيصير على الصفحة الجديدة بشكل {$shapes[$shape]} بس ".($all ? "" : "(المنتجات: ".implode(',', $products).")")." ما تغيّر شي.\n";
     exit(0);
 }
 
 $stamp = date('Ymd-His');
 $backups = [];
-foreach ([$configFile, $jsFile, $htmlFile] as $file) {
+foreach ($newJs === $js ? [$configFile] : [$configFile, $jsFile, $htmlFile] as $file) {
     $backups[$file] = $file.'.before-product-'.$id.'-'.$stamp;
     if (! copy($file, $backups[$file])) {
         stop('ما قدرت أسوي نسخة احتياطية.');
     }
 }
-if (file_put_contents($jsFile, $newJs) === false || file_put_contents($htmlFile, $newHtml) === false || file_put_contents($configFile, $newConfig) === false) {
+if (($newJs !== $js && file_put_contents($jsFile, $newJs) === false) || ($newHtml !== $html && file_put_contents($htmlFile, $newHtml) === false) || file_put_contents($configFile, $newConfig) === false) {
     foreach ($backups as $file => $backup) {
         copy($backup, $file);
     }
     stop('ما قدرت أكتب الملفات، ورجّعت كل شي مثل ما كان.');
 }
 
-echo "✅ تم: المنتج {$id} على الصفحة الجديدة بشكل {$shapes[$shape]} بس (المنتجات: ".implode(',', $products).").\n";
+echo "✅ تم: المنتج {$id} على الصفحة الجديدة بشكل {$shapes[$shape]} بس ".($all ? "" : "(المنتجات: ".implode(',', $products).")")."\n";
 echo "النسخ الاحتياطية:\n";
 foreach ($backups as $backup) {
     echo "  {$backup}\n";
