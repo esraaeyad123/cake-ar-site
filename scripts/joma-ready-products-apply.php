@@ -4,19 +4,20 @@
  * يشغّل كل المنتجات اللي عبّيتي شكلها في ملف الفرز (joma-products.csv) على الصفحة الجديدة، بشكلها هو بس.
  * يقرأ عمود "الرقم" وعمود "الشكل"، والسطر اللي شكله فاضي ينتجاهل.
  * المنتجات اللي أكثر من دور تنتجاهل للحين (مجسم AR يطلع دور واحد)، إلا لو كتبتي --with-tiers
- * كل منتج يمر على joma-ready-product.php (نفس الفحص والنسخ الاحتياطية).
+ * يكتب ملف إعداد عوض (joma-interactive-mode-v10.json) مرة وحدة بنسخة احتياطية وحدة، مهما كان عدد المنتجات.
+ * يحتاج قبله: joma-ready-all-patch.php
  *
  * التشغيل:   cd /home/jomawqgx/apps/jomacake-ar && php scripts/joma-ready-products-apply.php /home/jomawqgx/joma-products.csv
  * التجربة بدون تعديل:   نفس الأمر وفي آخره --dry-run
  */
 
 $file = null;
-$extra = [];
+$root = '/home/jomawqgx/public_html/jomacake';
 $dryRun = in_array('--dry-run', $argv, true);
 $withTiers = in_array('--with-tiers', $argv, true);
 foreach (array_slice($argv, 1) as $arg) {
     if (str_starts_with($arg, '--root=')) {
-        $extra[] = substr($arg, 7);
+        $root = rtrim(substr($arg, 7), '/');
     } elseif (! str_starts_with($arg, '--')) {
         $file = $arg;
     }
@@ -77,27 +78,81 @@ if (! $jobs) {
     stop('ما فيه ولا منتج شكله معبّى.'.($skippedTiers ? ' (انتجاهلت منتجات الأدوار: '.implode(',', $skippedTiers).')' : ''));
 }
 
-$script = __DIR__.'/joma-ready-product.php';
-$ok = 0;
-$failed = [];
+$configFile = $root.'/joma-interactive-mode-v10.json';
+$htmlFile = $root.'/index-spa-legacy.html';
+if (! is_file($configFile) || ! is_file($htmlFile)) {
+    stop("ما لقيت ملفات الموقع في {$root}");
+}
+if (! preg_match('~src="/assets/(joma-interactive[^"?]*\.js)~', (string) file_get_contents($htmlFile), $m)
+    || ! str_contains((string) file_get_contents($root.'/assets/'.$m[1]), "const A20_PRODUCTS = 'all';")) {
+    stop('شغّلي أول (مرة وحدة بس): joma-ready-all-patch.php');
+}
+$config = json_decode((string) file_get_contents($configFile), true);
+if (! is_array($config) || ($config['version'] ?? null) !== 1 || ! is_array($config['eligible'] ?? null) || ($config['mode'] ?? '') !== 'selected') {
+    stop('ملف إعداد عوض مو بالشكل المتوقع (version 1، eligible، mode selected).');
+}
+$names = ['round' => 'دائري', 'heart' => 'قلب', 'cone' => 'مخروطي', 'sunset' => 'سن ست', 'star' => 'نجمة', 'dome' => 'قبة'];
+$selected = is_array($config['selected'] ?? null) ? $config['selected'] : [];
+$config['profiles'] = is_array($config['profiles'] ?? null) ? $config['profiles'] : [];
+$added = $changed = $same = 0;
+$notEligible = [];
+$count = [];
 foreach ($jobs as $id => $shape) {
-    $args = array_map('escapeshellarg', [PHP_BINARY, $script, (string) $id, $shape, ...$extra, ...($dryRun ? ['--dry-run'] : [])]);
-    exec(implode(' ', $args).' 2>&1', $output, $code);
-    $first = trim($output[0] ?? '');
-    $output = [];
-    if ($code === 0) {
-        $ok++;
-        echo "  {$id} ({$shape}): ".$first."\n";
-    } else {
-        $failed[] = $id;
-        echo "  ❌ {$id} ({$shape}): ".$first."\n";
+    if (! in_array($id, $config['eligible'], true)) {
+        $notEligible[] = $id;
+        continue;
     }
+    $old = $config['profiles'][$id] ?? null;
+    $profile = array_merge(['ai' => true, 'references' => true, 'description' => true, 'gallery' => true, 'specs' => true, 'writing' => false], is_array($old) ? $old : []);
+    $profile['original'] = $shape;
+    $profile['shapes'] = [$shape];
+    $on = in_array($id, $selected, true);
+    if ($old == $profile && $on) {
+        $same++;
+    } else {
+        $on ? $changed++ : $added++;
+    }
+    $config['profiles'][$id] = $profile;
+    if (! $on) {
+        $selected[] = $id;
+    }
+    $count[$shape] = ($count[$shape] ?? 0) + 1;
+}
+$config['selected'] = $selected;
+
+$summary = [];
+foreach ($count as $shape => $n) {
+    $summary[] = "{$names[$shape]} {$n}";
+}
+$report = "جديد: {$added}، تغيّر شكله: {$changed}، ما تغيّر: {$same}".($summary ? ' ('.implode('، ', $summary).')' : '');
+$tail = ($notEligible ? "\nمو مسموحة عند عوض (انتجاهلت): ".implode(',', $notEligible) : '')
+    .($skippedTiers ? "\nانتجاهلت (أكثر من دور، AR يطلع دور واحد للحين): ".implode(',', $skippedTiers) : '');
+
+if ($added + $changed === 0) {
+    echo "✅ كل المنتجات اللي في الملف شغالة من قبل بأشكالها، ما يحتاج شي. {$report}{$tail}\n";
+    exit(0);
+}
+if ($dryRun) {
+    echo "✅ تجربة بس، ما تغيّر شي. {$report}{$tail}\n";
+    exit(0);
 }
 
-echo "\n".($dryRun ? '✅ تجربة بس، ما تغيّر شي. ' : '✅ خلصت. ')."جاهز: {$ok}".($failed ? '، فشل: '.implode(',', $failed) : '')."\n";
-if ($skippedTiers) {
-    echo 'انتجاهلت (أكثر من دور، AR يطلع دور واحد للحين): '.implode(',', $skippedTiers)."\n";
+$config['revision'] = (int) ($config['revision'] ?? 0) + 1;
+$json = json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+if ($json === false || json_decode($json, true) === null) {
+    stop('تعذّر تجهيز ملف الإعداد الجديد.');
 }
-if (! $dryRun && $ok) {
-    echo "كل منتج له نسخة احتياطية باسم ….before-product-<الرقم>-… في public_html/jomacake.\n";
+$backup = $configFile.'.before-products-'.date('Ymd-His');
+if (! copy($configFile, $backup)) {
+    stop('ما قدرت أسوي نسخة احتياطية (يمكن المساحة مليانة).');
 }
+$tmp = $configFile.'.tmp-'.getmypid();
+if (file_put_contents($tmp, $json) === false || ! rename($tmp, $configFile)) {
+    @unlink($tmp);
+    stop('ما قدرت أكتب ملف الإعداد (يمكن المساحة مليانة).');
+}
+@chmod($configFile, fileperms($backup) & 0777);
+
+echo "✅ تم. {$report}{$tail}\n";
+echo "النسخة الاحتياطية: {$backup}\n";
+echo "للرجوع لو صار شي (لا تشغلينه إلا لو احتجتي):\n  cp '{$backup}' '{$configFile}'\n";
