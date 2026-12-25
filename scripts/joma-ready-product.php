@@ -63,7 +63,7 @@ if (! is_array($config) || ($config['version'] ?? null) !== 1 || ! is_array($con
 if (! in_array($id, $config['eligible'], true)) {
     stop("المنتج {$id} مو في قائمة المنتجات المسموحة عند عوض (eligible). اطلبي من عوض يضيفه.");
 }
-if (($config['mode'] ?? '') !== 'selected') {
+if (! in_array($config['mode'] ?? '', ['selected', 'all'], true)) {
     stop('الوضع في ملف الإعداد مو "selected"، كلّميني قبل لا نكمل.');
 }
 

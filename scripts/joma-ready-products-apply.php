@@ -88,8 +88,8 @@ if (! preg_match('~src="/assets/(joma-interactive[^"?]*\.js)~', (string) file_ge
     stop('شغّلي أول (مرة وحدة بس): joma-ready-all-patch.php');
 }
 $config = json_decode((string) file_get_contents($configFile), true);
-if (! is_array($config) || ($config['version'] ?? null) !== 1 || ! is_array($config['eligible'] ?? null) || ($config['mode'] ?? '') !== 'selected') {
-    stop('ملف إعداد عوض مو بالشكل المتوقع (version 1، eligible، mode selected).');
+if (! is_array($config) || ($config['version'] ?? null) !== 1 || ! is_array($config['eligible'] ?? null) || ! in_array($config['mode'] ?? '', ['selected', 'all'], true)) {
+    stop('ملف إعداد عوض مو بالشكل المتوقع (version 1، eligible، mode selected أو all).');
 }
 $names = ['round' => 'دائري', 'heart' => 'قلب', 'cone' => 'مخروطي', 'sunset' => 'سن ست', 'star' => 'نجمة', 'dome' => 'قبة'];
 $selected = is_array($config['selected'] ?? null) ? $config['selected'] : [];
