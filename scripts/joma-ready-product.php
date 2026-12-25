@@ -11,6 +11,7 @@
  *
  * التشغيل:   php /home/jomawqgx/apps/jomacake-ar/scripts/joma-ready-product.php 312 round
  * التجربة بدون تعديل:   نفس الأمر وفي آخره --dry-run
+ * منتج جديد مو في قائمة عوض المسموحة (eligible):   نفس الأمر وفي آخره --new
  */
 
 $root = '/home/jomawqgx/public_html/jomacake';
@@ -22,7 +23,7 @@ foreach (array_slice($argv, 1) as $arg) {
         $id = (int) $arg;
     } elseif (isset($shapes[$arg])) {
         $shape = $arg;
-    } elseif ($arg !== '--dry-run') {
+    } elseif (! str_starts_with($arg, '--')) {
         $root = rtrim($arg, '/');
     }
 }
@@ -60,8 +61,14 @@ $config = json_decode(file_get_contents($configFile), true);
 if (! is_array($config) || ($config['version'] ?? null) !== 1 || ! is_array($config['eligible'] ?? null)) {
     stop('ملف الإعداد مو بالشكل المتوقع (version 1 و eligible).');
 }
+$addEligible = in_array('--new', $argv, true);
+$eligibleAdded = false;
 if (! in_array($id, $config['eligible'], true)) {
-    stop("المنتج {$id} مو في قائمة المنتجات المسموحة عند عوض (eligible). اطلبي من عوض يضيفه.");
+    if (! $addEligible) {
+        stop("المنتج {$id} مو في قائمة المنتجات المسموحة (eligible). لو هو منتج كيك جديد، أضيفي في آخر الأمر: --new");
+    }
+    $config['eligible'][] = $id;
+    $eligibleAdded = true;
 }
 if (! in_array($config['mode'] ?? '', ['selected', 'all'], true)) {
     stop('الوضع في ملف الإعداد مو "selected"، كلّميني قبل لا نكمل.');
@@ -74,7 +81,7 @@ $profile = array_merge(['ai' => true, 'references' => true, 'description' => tru
 $profile['original'] = $shape;
 $profile['shapes'] = [$shape];
 
-$sameProfile = ($config['profiles'][$id] ?? null) == $profile;
+$sameProfile = ($config['profiles'][$id] ?? null) == $profile && ! $eligibleAdded;
 if ($sameProfile && in_array($id, $selected, true) && ($all || in_array($id, $products, true))) {
     echo "✅ المنتج {$id} شغال من قبل بشكل {$shapes[$shape]} بس، ما يحتاج شي.\n";
     exit(0);
