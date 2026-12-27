@@ -293,6 +293,27 @@ class ShopTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r['messages'][0]['content'] ?? '', 'SAME shape as the cake in image 1'));
     }
 
+    public function test_product_chat_generates_straight_away_without_confirmation(): void
+    {
+        config(['services.openai.key' => 'test-key']);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->fakeShop();
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => Http::response(['choices' => [['message' => ['content' => json_encode(
+                ['reply' => 'أبشري، أجهز لك الصورة الحين', 'action' => 'generate', 'note' => 'ورد وردي', 'writing_status' => 'same', 'writing' => ''], JSON_UNESCAPED_UNICODE)]]]]),
+        ]);
+
+        $this->postJson('/products/1305/ai/chat', ['shape' => 'original', 'size' => 4, 'layers' => 2, 'stage' => 'first',
+            'writing_state' => 'unknown', 'messages' => [['role' => 'user', 'content' => 'حطي ورد وردي']]])
+            ->assertOk()
+            ->assertJsonPath('action', 'generate')
+            ->assertJsonPath('writing_status', 'same');
+
+        // طلب المدير: أي تعديل يولّد على طول، بدون سؤال تأكيد ولا سؤال عن الكتابة
+        Http::assertSent(fn ($r) => str_contains($r['messages'][0]['content'] ?? '', 'Do NOT ask for confirmation')
+            && str_contains($r['messages'][0]['content'], 'keep the writing of the product photo'));
+    }
+
     public function test_product_chat_understands_the_writing_like_the_special_order(): void
     {
         config(['services.openai.key' => 'test-key']);
