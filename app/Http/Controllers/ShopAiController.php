@@ -375,7 +375,7 @@ class ShopAiController extends Controller
                 .($withShapeImage ? 'Image 2 is a plain grey mock-up of the required cake: use it ONLY for the shape, size and proportions. ' : '')
                 .'Build that design onto this cake: '.($data['shape'] === 'original' ? 'the same shape as image 1' : $data['shape']).", 1 tier, {$size['inch']} inches, {$layers} sponge layers. "
                 .($withReferences ? "Images {$refIndex} and after are the customer's photos for the requested changes; take only what they ask for. " : '')
-                .(filled($data['note'] ?? null) ? "Customer changes: {$data['note']}. " : '')
+                .(filled($data['note'] ?? null) ? self::changes($data['note']) : '')
                 .(filled($data['writing'] ?? null) ? "Write exactly this text on the cake: \"{$data['writing']}\". " : '')
                 .'Make it a real buttercream cake on a square '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board with a small white "JOMACAKE" label (pink letters) at its front-left corner. '
                 .'Realistic bakery photo from the front, slightly above, plain light background, no people or hands. '
@@ -391,7 +391,7 @@ class ShopAiController extends Controller
             .($withShapeImage ? 'Image 2 is a grey clay mock-up of the required cake: use it ONLY for the shape, outline, proportions and height; ignore its grey colour. ' : '')
             .($withReferences ? "Images {$refIndex} and after are the customer's reference photos for the requested changes: take the elements, colours or style they ask for, but do NOT copy their cake shape. " : '')
             ."Real size: {$size['inch']} inches ({$width} cm) wide and about {$height} cm tall ({$layers} sponge layers), clearly wider than tall. "
-            .(filled($data['note'] ?? null) ? "Customer changes (design instructions; apply them exactly, and write words on the cake only if explicitly asked): {$data['note']}. " : 'Keep the design of image 1 as it is. ')
+            .(filled($data['note'] ?? null) ? self::changes($data['note']) : 'Keep the design of image 1 as it is. ')
             .(filled($data['writing'] ?? null) ? "Write exactly this text on the cake, in the same language: \"{$data['writing']}\". " : '')
             .'Put the cake on a SQUARE flat '.((int) $size['inch'] <= 4 ? 'very light pink' : 'off-white').' cake board (NOT round), '
             .'with a small white rectangular label with "JOMACAKE" in pink serif capital letters at the front-left corner. '
@@ -444,5 +444,16 @@ class ShopAiController extends Controller
         $limit = (int) config('shop.ai_limit');
 
         return $limit > 0 ? max(0, $limit - (int) Cache::get($this->usedKey(), 0)) : null;
+    }
+
+    /**
+     * طلب الزبون (بكلامه) تعليمات تعديل، مو كلام ينكتب: "تحديد اليوم 3" يعني نحط العلامة على 3، ما نكتب الجملة
+     */
+    private static function changes(string $note): string
+    {
+        return 'Customer changes, in the customer\'s own words: «'.$note.'». '
+            .'These words are INSTRUCTIONS describing what to change in the design (for example "تحديد اليوم 3" on a calendar cake means move the heart/marker to the number 3); '
+            .'apply them exactly but NEVER write these instruction words on the cake. The only text allowed on the cake is the existing writing of image 1 '
+            .'and any text given inside double quotes. ';
     }
 }
