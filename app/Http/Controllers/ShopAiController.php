@@ -162,7 +162,7 @@ class ShopAiController extends Controller
             $specs = "shape {$outline}; exactly ONE tier; size {$size['inch']} inches; {$data['layers']} sponge layers; a square JOMACAKE board with its logo label. The design comes from a JOMACAKE shop product.";
             // قبل أول صورة: يفهم رد الزبون (يولّد صورة ولا يكمّل على نفس الشكل والوصف)
             $answer = ($data['stage'] ?? null) === 'first'
-                ? app(AiCakeChat::class)->firstStep($specs, $data['messages'], true, $writing)
+                ? app(AiCakeChat::class)->firstStep($specs, $data['messages'], true, $writing, $product['image'] ?? null)
                 : app(AiCakeChat::class)->reply($specs, $data['messages']);
         } catch (ConnectionException) {
             return response()->json(['message' => __('cake_ar.srv.openai_unreachable')], 422);
