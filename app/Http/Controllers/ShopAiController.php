@@ -456,8 +456,9 @@ class ShopAiController extends Controller
             .'apply them exactly but NEVER write these instruction words on the cake. '
             .'Keep EVERY person, figure and element of image 1 that the customer did not ask to remove: when they ask to change or replace one person (for example a girl into a boy), '
             .'change only that person and keep the same number of people. '
-            .'When the customer gives a photo of a real person to put on the cake, show that person as a printed photo cut-out topper standing up on top of the cake '
-            .'(the real photo printed and cut around the body, like the JOMACAKE photo toppers), never drawn or piped in cream and never printed flat on the cake. '
+            .'When the customer gives a photo of a real person to put on the cake, follow how image 1 shows its person, unless the customer asks otherwise: '
+            .'if image 1 has a printed photo cut-out topper standing up on top of the cake, the new person is the same kind of standing photo topper; '
+            .'if the people in image 1 are drawn in buttercream, draw the new person in buttercream in the same style (never a printed photo). '
             .'The only text allowed on the cake is the existing writing of image 1 '
             .'and any text given inside double quotes. ';
     }
