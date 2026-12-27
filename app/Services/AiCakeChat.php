@@ -56,14 +56,21 @@ class AiCakeChat
      * @param  ?string  $writing  وش نعرف عن الكتابة لحد الحين (null = ما ندري لسا)
      * @return array{reply: string, action: string, note: string, writing_status: string, writing: string}|null
      */
-    public function firstStep(string $specs, array $messages, bool $shop = false, ?string $writing = null): ?array
+    public function firstStep(string $specs, array $messages, bool $shop = false, ?string $writing = null, ?string $photo = null): ?array
     {
+        // صفحة المنتج: الموديل يشوف صورة المنتج عشان يعرف مين في الكيكة ويكتب خطة دقيقة للرسم
+        $photoMessage = $shop && $photo ? [['role' => 'user', 'content' => [
+            ['type' => 'text', 'text' => 'This is the product photo of the cake the customer is ordering (for your understanding only).'],
+            ['type' => 'image_url', 'image_url' => ['url' => $photo]],
+        ]]] : [];
+
         $response = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(60)
             ->post('https://api.openai.com/v1/chat/completions', [
                 'model' => config('services.openai.chat_model'),
                 'response_format' => ['type' => 'json_object'],
                 'messages' => [
                     ['role' => 'system', 'content' => $this->firstRules($specs, $shop, $writing)],
+                    ...$photoMessage,
                     ...collect($messages)->map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']])->all(),
                 ],
             ]);
@@ -87,6 +94,7 @@ class AiCakeChat
             'note' => Str::limit(trim((string) ($answer['note'] ?? '')), 500),
             'writing_status' => $status,
             'writing' => $status === 'text' ? $text : '',
+            'plan' => Str::limit(trim((string) ($answer['plan'] ?? '')), 1000),
         ];
     }
 
@@ -108,7 +116,8 @@ class AiCakeChat
             return 'You are the cake design assistant of JOMACAKE bakery. A customer is ordering a ready-made JOMACAKE shop cake (shown in the product photo) and types the changes they want; the AI preview image is generated straight away from what they type.'."\n"
                 ."FIXED ORDER SPECS: {$specs}\n"
                 ."WRITING ON THE CAKE so far: {$known}.\n"
-                ."Read the conversation, focus on the customer's LAST message, and understand what they mean in any wording or dialect. Answer with a JSON object only: {\"reply\": string, \"action\": \"generate\"|\"skip\"|\"ask\", \"note\": string, \"writing_status\": \"unknown\"|\"none\"|\"same\"|\"text\", \"writing\": string}.\n"
+                ."Read the conversation, focus on the customer's LAST message, and understand what they mean in any wording or dialect. Answer with a JSON object only: {\"reply\": string, \"action\": \"generate\"|\"skip\"|\"ask\", \"note\": string, \"writing_status\": \"unknown\"|\"none\"|\"same\"|\"text\", \"writing\": string, \"plan\": string}.\n"
+                ."- plan (only with \"generate\"): a precise English instruction for the image model, based on the product photo when you have it. If the cake shows people or figures, first list EVERY one of them by position and look (for example: from left to right: small boy in purple, boy in green, girl in pink dress with curly hair, mother in lilac dress), then say exactly which one changes and how, that all the others stay exactly as they are, and the final number of people. Changing a person means transforming THAT person, never removing them. Put words to write on the cake in double quotes only when the customer asks to write them. Keep it under 350 characters.\n"
                 ."- \"generate\" (the normal case): the message asks for ANY change or wish on the cake (colours, decorations, toppings, flowers, drawings, a photo to follow, a name or words to write, removing something). Do NOT ask for confirmation and do NOT ask about the writing: generate now. reply: one short sentence that you are preparing the image now.\n"
                 ."- WRITING: \"text\" ONLY when they explicitly ask to WRITE new words or a name on the cake (e.g. اكتبي، write, اسم), with ONLY the exact words (without اكتبي/بس/على الكيكة). Selecting, marking or changing something already on the cake (a day on a calendar, a number, a month, a colour) is a design change, NOT writing: put it in note and keep status \"same\" (e.g. \"تحديد اليوم 3\" on a calendar cake = move the heart/marker to 3). They ask for no writing or to remove it = \"none\". Otherwise keep the writing of the product photo = \"same\" (never \"unknown\" with \"generate\"). writing: the exact text when status is \"text\", otherwise empty. Never write the customer's request itself on the cake.\n"
                 ."- \"skip\": they say they do not want any change or image. reply: tell them kindly to press the \"Next\" button (التالي) to continue the order with the product as it is.\n"

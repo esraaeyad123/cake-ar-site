@@ -313,8 +313,12 @@ class ShopTest extends TestCase
             ->assertJsonPath('writing_status', 'same');
 
         // طلب المدير: أي تعديل يولّد على طول، بدون سؤال تأكيد ولا سؤال عن الكتابة
+        // والموديل يشوف صورة المنتج ويكتب خطة دقيقة (كل شخص في الكيكة) للرسم
         Http::assertSent(fn ($r) => str_contains($r['messages'][0]['content'] ?? '', 'Do NOT ask for confirmation')
-            && str_contains($r['messages'][0]['content'], 'keep the writing of the product photo'));
+            && str_contains($r['messages'][0]['content'], 'keep the writing of the product photo')
+            && str_contains($r['messages'][0]['content'], 'list EVERY one of them')
+            && ($r['messages'][1]['content'][1]['type'] ?? null) === 'image_url');
+        $this->get('/products/ready-ai-frame')->assertSee('data.plan || data.note', false);
     }
 
     public function test_product_chat_understands_the_writing_like_the_special_order(): void

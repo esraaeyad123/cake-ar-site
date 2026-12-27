@@ -65,7 +65,7 @@
         out({ message: typeof msg === 'string' ? msg.slice(0, 300) : 'تعذّر الرد الحين (AI_CHAT_' + response.status + '). جربي مرة ثانية.' });
         return;
       }
-      out({ reply: data.reply.slice(0, 600), action: data.action, note: data.note || '', instruction: data.instruction || '',
+      out({ reply: data.reply.slice(0, 600), action: data.action, note: (data.plan || data.note || '').slice(0, 400), instruction: data.instruction || '',
         writing_status: data.writing_status || '', writing: data.writing || '' });
     } catch (_) {
       out({ message: 'تعذّر الاتصال بالذكاء (AI_CHAT). جربي مرة ثانية.' });
