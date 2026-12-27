@@ -453,7 +453,9 @@ class ShopAiController extends Controller
     {
         return 'Customer changes, in the customer\'s own words: «'.$note.'». '
             .'These words are INSTRUCTIONS describing what to change in the design (for example "تحديد اليوم 3" on a calendar cake means move the heart/marker to the number 3); '
-            .'apply them exactly but NEVER write these instruction words on the cake. The only text allowed on the cake is the existing writing of image 1 '
+            .'apply them exactly but NEVER write these instruction words on the cake. '
+            .'Keep EVERY person, figure and element of image 1 that the customer did not ask to remove: when they ask to change or replace one person (for example a girl into a boy), '
+            .'change only that person and keep the same number of people. The only text allowed on the cake is the existing writing of image 1 '
             .'and any text given inside double quotes. ';
     }
 }
