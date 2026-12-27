@@ -455,7 +455,10 @@ class ShopAiController extends Controller
             .'These words are INSTRUCTIONS describing what to change in the design (for example "تحديد اليوم 3" on a calendar cake means move the heart/marker to the number 3); '
             .'apply them exactly but NEVER write these instruction words on the cake. '
             .'Keep EVERY person, figure and element of image 1 that the customer did not ask to remove: when they ask to change or replace one person (for example a girl into a boy), '
-            .'change only that person and keep the same number of people. The only text allowed on the cake is the existing writing of image 1 '
+            .'change only that person and keep the same number of people. '
+            .'When the customer gives a photo of a real person to put on the cake, show that person as a printed photo cut-out topper standing up on top of the cake '
+            .'(the real photo printed and cut around the body, like the JOMACAKE photo toppers), never drawn or piped in cream and never printed flat on the cake. '
+            .'The only text allowed on the cake is the existing writing of image 1 '
             .'and any text given inside double quotes. ';
     }
 }
