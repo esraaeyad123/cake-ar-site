@@ -52,6 +52,9 @@ class CakeStyle
             .'outlined with thin piped lines, in a charming naive hand-drawn style with limited detail; people are drawn simply, often with blank faces. '
             .'Writing is piped by hand in cursive or rounded lettering. Borders, shells, rosettes and roses, when used, are piped buttercream. '
             .'NEVER an edible printed photo, never airbrushed or photo-realistic artwork, never printed logos or fondant cut-outs. '
+            .'ONE EXCEPTION, photo toppers: a real person\'s photo printed and cut out around the body, standing up on top of the cake on a stick (like the JOMACAKE photo toppers), '
+            .'ONLY when the customer asks for it (توبر، صورة واقفة، صورة مطبوعة، topper) or their reference cake photo shows one. Otherwise a person from the customer\'s photo '
+            .'is drawn in buttercream in the house style, keeping their recognisable features (hair, beard, glasses, clothes and colours). '
             .self::adapt()
             .self::writing()
             .'NOTHING EXTRA: do NOT add any drawing, figure, person, character, scene, text or decoration that the customer did not ask for '

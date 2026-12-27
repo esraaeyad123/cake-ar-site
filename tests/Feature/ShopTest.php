@@ -156,7 +156,7 @@ class ShopTest extends TestCase
                 // كلام الزبون تعليمات، ما ينكتب على الكيكة (مثل "تحديد اليوم 3")
                 && str_contains($prompt, 'NEVER write these instruction words on the cake')
                 && str_contains($prompt, 'keep the same number of people')
-                && str_contains($prompt, 'printed photo cut-out topper standing up')
+                && str_contains($prompt, 'if the people in image 1 are drawn in buttercream, draw the new person')
                 && str_contains($prompt, '8 inches (20 cm)')
                 && $parts->firstWhere('name', 'quality')['contents'] === 'medium';
         });

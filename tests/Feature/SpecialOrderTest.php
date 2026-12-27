@@ -218,6 +218,7 @@ class SpecialOrderTest extends TestCase
                 && str_contains($prompt, 'SHAPE ADAPTATION')
                 && str_contains($prompt, 'WRITING: put text on the cake ONLY when the customer explicitly asks')
                 && str_contains($prompt, 'JOMACAKE HOUSE STYLE')
+                && str_contains($prompt, 'ONE EXCEPTION, photo toppers')
                 && str_contains($prompt, 'never rotated or diagonal')
                 && str_contains($prompt, 'CAMERA: photograph it exactly like JOMACAKE')
                 && ! str_contains($prompt, 'three-quarter view')
