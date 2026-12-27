@@ -153,6 +153,8 @@ class ShopTest extends TestCase
                 && str_contains($prompt, 'Happy Birthday Sara')
                 && str_contains($prompt, 'HEART-shaped')
                 && str_contains($prompt, 'خلي اللون وردي')
+                // كلام الزبون تعليمات، ما ينكتب على الكيكة (مثل "تحديد اليوم 3")
+                && str_contains($prompt, 'NEVER write these instruction words on the cake')
                 && str_contains($prompt, '8 inches (20 cm)')
                 && $parts->firstWhere('name', 'quality')['contents'] === 'medium';
         });
