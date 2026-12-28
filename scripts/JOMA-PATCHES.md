@@ -70,6 +70,7 @@
 | 59 | شريط الجوال اللي تحت (الرئيسية، سلتي، كعكة خاصة…) يختفي في صفحة المنتج الجديدة بس، عشان ما يغطي الشات (طلب المدير). تصميم بس | `joma-ready-hide-nav-patch.php` | `joma-a20-ready-v1.css` و `index-spa-legacy.html` ← `….before-ready-hide-nav-…` |
 | 60 | تكملة 59: الشريط طلع من `joma-shell-v3.js` (العنصر `#jgsV3Host`)، فنخفيه هو في صفحة المنتج الجديدة بس | `joma-ready-hide-nav2-patch.php` | `joma-a20-ready-v1.css` و `index-spa-legacy.html` ← `….before-ready-hide-nav2-…` |
 | 61 | يقرأ بس: أي منتجات لسا على الصفحة القديمة، مع السبب، ويطلع `~/joma-old-products.csv` | `joma-ready-old-products.php` | ما يغيّر شي |
+| 62 | شكل "أجنحة" في jomacake.com/special-order: الكرت والأيقونة والمقاسات (6/8/10، 2-3 طبقات) والتحقق في `index.php`، ورسمة الأجنحة بالـ 3D والـ AR في `visual.js` مع بصمة الأمان الجديدة ورقم نسخة جديد، وصورة الكرت في `joma-steps-v1/wings.webp` | `joma-wings-patch.php` | `index.php` و `visual.js` ← `….before-wings-…`، والصورة تنمسح |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
