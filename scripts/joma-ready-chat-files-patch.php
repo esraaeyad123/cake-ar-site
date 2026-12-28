@@ -93,7 +93,7 @@ function a20RemoveFile(index) {
   if (url) { URL.revokeObjectURL(url); a20FileUrls.delete(file); }
   jomaReadyAiFiles.value = jomaReadyAiFiles.value.filter((_, n) => n !== index);
 }
-function a20FilesRow() {
+function a20FilesRow(C) {
   return C('div', { class: 'a20-ai-files' }, jomaReadyAiFiles.value.map((file, i) => C('span', { class: 'a20-ai-file', key: file.name + ':' + file.size + ':' + i }, [
     C('img', { src: a20FileUrl(file), alt: 'صورة مرفقة ' + (i + 1) }),
     C('button', { type: 'button', 'aria-label': 'شيلي الصورة', disabled: jomaReadyAiBusy.value, onClick: () => a20RemoveFile(i) }, '×'),
@@ -110,7 +110,7 @@ $edits = [
         .'.*?'.loose("event.target.value = ''; } }),"), 'onChange: a20PickFiles }),'],
     // الصور الصغيرة فوق مربع الكتابة
     'الصور الصغيرة' => [loose("C('label', { class: 'jr-writing' }, [ a20 ? null : C('span', null, 'التعديل المطلوب'),"),
-        "a20 && jomaReadyAiFiles.value.length ? a20FilesRow() : null,\n          C('label', { class: 'jr-writing' }, [\n            a20 ? null : C('span', null, 'التعديل المطلوب'),"],
+        "a20 && jomaReadyAiFiles.value.length ? a20FilesRow(C) : null,\n          C('label', { class: 'jr-writing' }, [\n            a20 ? null : C('span', null, 'التعديل المطلوب'),"],
     // الدوال الجديدة
     'الدوال' => [loose('function a20ChatSend() {'), $functions."\nfunction a20ChatSend() {"],
 ];
