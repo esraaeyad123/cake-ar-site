@@ -38,6 +38,7 @@ class CakeArPreviewTest extends TestCase
             // الأشكال الخاصة بأيقونات بدون كلمات
             ->assertSee('data-shape="sunset"', false)
             ->assertSee('data-shape="star"', false)
+            ->assertSee('data-shape="wings"', false)
             ->assertSee('data-shape="dome"', false)
             ->assertSee('data-shape="wall"', false)
             ->assertSee('"wall":{"sizes":["tier2_8-6"],"layers":2,"tiers":2,"price_factor":0.5,"vintage":true}', false)

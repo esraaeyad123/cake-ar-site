@@ -634,6 +634,7 @@
             { key: 'sunset', name: t('shape_sunset'), model: 'sunset', tiers: SHAPES.sunset.tiers },
             { key: 'wall', name: t('shape_wall'), model: 'wall', tiers: SHAPES.wall.tiers },
             { key: 'star', name: t('shape_star'), model: 'star', tiers: SHAPES.star.tiers },
+            { key: 'wings', name: t('shape_wings'), model: 'wings', tiers: SHAPES.wings.tiers },
             { key: 'square', name: t('shape_square'), model: 'square', tiers: SHAPES.square.tiers },
             { key: 'rectangle', name: t('shape_rectangle'), model: 'rectangle', tiers: SHAPES.rectangle.tiers },
             { key: 'dome', name: t('shape_dome'), model: 'dome', tiers: SHAPES.dome.tiers },
@@ -711,6 +712,7 @@
             sunset: 'M3 18.5h18M4.5 18.5a7.5 7.5 0 0 1 15 0',
             dome: 'M4.5 17.5c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5M4.5 17.5a7.5 8 0 0 1 15 0',
             star: 'M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.5l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z',
+            wings: 'M12 7.6C10 5 7.5 4.2 5.6 5.4 3.4 6.8 3 10 3.6 13c.6 2.9 1.8 5.4 2.6 6.6l.4-.2c.7-3.2 1.7-6.6 3-8.6.7-1 1.5-1.6 2.4-1.6s1.7.6 2.4 1.6c1.3 2 2.3 5.4 3 8.6l.4.2c.8-1.2 2-3.7 2.6-6.6.6-3 .2-6.2-2-7.6-1.9-1.2-4.4-.4-6.4 2.2z',
             square: 'M5 5h14v14H5z',
             rectangle: 'M3 7h18v10H3z',
         };

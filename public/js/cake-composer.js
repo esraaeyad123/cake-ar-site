@@ -193,6 +193,23 @@ function starPoints(r) {
     return pts.map(p => ({ x: p.x * scale, z: p.z * scale }));
 }
 
+// أجنحة (قالب JOMACAKE Wings): عرضها 2r وعمقها 0.9 من العرض، الفصّين للورا (-z) والطرفين المدببين للقدام (+z).
+// نقاط النص اليسار من القالب (x من -0.5 لـ 0، y من 0 فوق لـ 0.9 تحت بنسبة العرض)، وبعدها نعكسها ونعّمها
+const WINGS_LEFT = [
+    [0, 0.149], [-0.063, 0.082], [-0.122, 0.037], [-0.185, 0.008], [-0.246, 0], [-0.300, 0.007], [-0.346, 0.025],
+    [-0.428, 0.097], [-0.481, 0.2], [-0.5, 0.336], [-0.488, 0.5], [-0.443, 0.679], [-0.384, 0.828],
+    [-0.352, 0.885], [-0.334, 0.903], [-0.318, 0.893], [-0.306, 0.858],
+    [-0.279, 0.724], [-0.227, 0.530], [-0.167, 0.381], [-0.093, 0.291], [-0.045, 0.268], [0, 0.263],
+];
+function wingsPoints(r, count = 300) {
+    const half = WINGS_LEFT.slice(1, -1);
+    // الدورة: الشق اللي فوق ← اليسار ← قوس النص ← اليمين ← رجوع للشق
+    const ring = [WINGS_LEFT[0], ...half, WINGS_LEFT[WINGS_LEFT.length - 1], ...half.slice().reverse().map(([x, y]) => [-x, y])];
+    const curve = new THREE.CatmullRomCurve3(ring.map(([x, y]) => new THREE.Vector3(x, 0, y)), true, 'centripetal');
+    const w = 2 * r, mid = 0.903 / 2;
+    return curve.getSpacedPoints(count).slice(0, count).map(p => ({ x: p.x * w, z: (p.z - mid) * w }));
+}
+
 // مستطيل (أو مربع) بزوايا مدوّرة شوي: hw نص العرض (x)، hd نص العمق (z)
 function rectPoints(hw, hd, corner = Math.min(hw, hd) * 0.12) {
     const c = Math.min(corner, hw, hd), pts = [];
@@ -466,7 +483,7 @@ function vintage(tiers, piping, beads) {
 
 /**
  * @param {string} baseUrl  رابط glb الأساسي (الحجم + عدد الطبقات) — للقلب والمخروطي والسن ست والوال كيك نموذج دور واحد
- * @param {{color: string, boardColor?: string, shape?: 'round'|'heart'|'star'|'cone'|'dome'|'sunset'|'wall'|'square'|'rectangle', style?: 'plain'|'vintage', extraHeight?: number, footprint?: {w: number, d: number}}} options
+ * @param {{color: string, boardColor?: string, shape?: 'round'|'heart'|'star'|'wings'|'cone'|'dome'|'sunset'|'wall'|'square'|'rectangle', style?: 'plain'|'vintage', extraHeight?: number, footprint?: {w: number, d: number}}} options
  *        footprint: عرض وعمق المربع والمستطيل بالمتر
  *        extraHeight: زيادة ارتفاع الكيكة بالمتر (لطبقات أكثر من النموذج الأساسي — دور واحد فقط)
  * @returns {Promise<string>} blob URL لملف glb المركّب
@@ -484,6 +501,7 @@ export async function composeCake(baseUrl, { color, boardColor = '#FFFFFF', shap
         t.outline = isRect ? makeOutline(rectPoints(t.hw, t.hd))
             : shape === 'heart' ? makeOutline(heartPoints(t.r))
             : shape === 'star' ? makeOutline(starPoints(t.r))
+            : shape === 'wings' ? makeOutline(wingsPoints(t.r))
             : isWall ? makeOutline(halfCirclePoints(t.r))
             : circleOutline(t.r);
     });
@@ -523,6 +541,7 @@ export async function composeCake(baseUrl, { color, boardColor = '#FFFFFF', shap
         round: roundBody,
         heart: (t, m) => extrudedBody(t, m, heartPoints),
         star: (t, m) => extrudedBody(t, m, starPoints),
+        wings: (t, m) => extrudedBody(t, m, wingsPoints),
         cone: coneBody,
         dome: domeBody,
         sunset: sunsetBody,

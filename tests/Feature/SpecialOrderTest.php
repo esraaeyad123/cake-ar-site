@@ -404,6 +404,18 @@ class SpecialOrderTest extends TestCase
         });
     }
 
+    public function test_wings_shape_uses_the_wings_outline_in_the_prompt(): void
+    {
+        Storage::fake('public');
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+        $this->post('/special-order/ai', [
+            'shape' => 'wings', 'size' => '10in', 'layers' => 2, 'style' => 'plain', 'job' => 'job-'.Str::random(10),
+            'references' => [UploadedFile::fake()->image('wings.jpg')],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains(collect($request->data())->firstWhere('name', 'prompt')['contents'], 'a pair of ANGEL WINGS when seen from above'));
+    }
+
     public function test_star_shape_allows_6_8_inch_and_2_3_layers(): void
     {
         Storage::fake('public');
@@ -419,6 +431,7 @@ class SpecialOrderTest extends TestCase
 
         Http::assertSent(fn ($request) => str_contains(collect($request->data())->firstWhere('name', 'prompt')['contents'], 'a FIVE-POINTED STAR when seen from above'));
         $this->get('/special-order')->assertSee('"star":{"sizes":["6in","8in"],"layers":[2,3],"tiers":1,"price_factor":1,"vintage":true}', false);
+        $this->get('/special-order')->assertSee('"wings":{"sizes":["6in","8in","10in"],"layers":[2,3],"tiers":1,"price_factor":1,"vintage":false}', false)->assertSee("key: 'wings'", false);
     }
 
     public function test_dome_shape_is_3_layers_6_to_10_inch_plain(): void

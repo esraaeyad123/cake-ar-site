@@ -31,6 +31,7 @@ class ShopAiController extends Controller
         'round' => ['perfectly ROUND (a circle when seen from above)', 'NOT heart-shaped, NOT square, NOT oval'],
         'heart' => ['HEART-shaped when seen from above', 'NOT round, NOT square'],
         'star' => ['a FIVE-POINTED STAR when seen from above', 'NOT round, NOT heart-shaped'],
+        'wings' => ['a pair of ANGEL WINGS when seen from above: two rounded wing lobes at the back joined in the middle with a small V notch, each wing tapering to a point at the front, with a deep arched gap between the two tips', 'NOT round, NOT heart-shaped, NOT a horseshoe'],
         'dome' => ['a smooth DOME (half-sphere), round when seen from above', 'NOT a flat-topped cylinder, NOT heart-shaped, with NO ears'],
         'cone' => ['a tall CONE tapering to a point', 'NOT a cylinder, NOT round-topped'],
         'sunset' => ['a HALF-CIRCLE standing upright on its flat edge', 'NOT a full round cake, NOT heart-shaped'],
@@ -288,7 +289,7 @@ class ShopAiController extends Controller
      * صفحة المنتج الجديدة في jomacake.com ترسل شكل المعاينة لحاله (preview_shape) وتبي نسخة للطلب
      */
     private const READY_RULES = [
-        'preview_shape' => ['nullable', 'in:round,heart,star,dome,cone,sunset'],
+        'preview_shape' => ['nullable', 'in:round,heart,star,wings,dome,cone,sunset'],
         'ready_order_image' => ['nullable', 'boolean'],
     ];
 

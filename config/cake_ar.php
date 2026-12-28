@@ -40,6 +40,8 @@ return [
         // القبة: نص كرة بدون أذنين، 3 طبقات، سادة فقط
         'dome' => ['sizes' => ['6in', '8in', '10in'], 'layers' => 3, 'tiers' => 1, 'price_factor' => 1, 'vintage' => false],
         'star' => ['sizes' => ['6in', '8in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => true],
+        // الأجنحة (قالب JOMACAKE Wings): عرض القالب = المقاس، وعمقه 0.9 من العرض
+        'wings' => ['sizes' => ['6in', '8in', '10in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => false],
         'wall' => ['sizes' => ['tier2_8-6'], 'layers' => 2, 'tiers' => 2, 'price_factor' => 0.5, 'vintage' => true],
         // المربع والمستطيل: نفس أسعار الدائري، وفنتج في المعاينة بس. dims = [العرض من قدام، العمق] بالسنتيمتر،
         // والارتفاع من عدد الطبقات (طبقتين = 8 سم)
