@@ -82,8 +82,8 @@ $pageEdits = [
         => "\$selectionData['shapes'] = array_replace(\$selectionData['shapes'], [\n        /* {$marker} */ 'wings' => ['sizes'=>['6in','8in','10in'],'layers'=>[2,3],'tiers'=>1,'price_factor'=>1,'vintage'=>false],",
     'const shapePicture = key => ('
         => "const shapePicture = key => key === 'wings' ? '/special-order/?joma_steps_asset_v1=wings.webp' : (",
-    'src="/special-order/?joma_design_asset=a1203" integrity="'.$sri[1].'"'
-        => 'src="/special-order/?joma_design_asset=a1203&amp;v=wings1" integrity="'.$hash($newJs).'"',
+    'src="/special-order/?joma_design_asset=a1203" integrity="'
+        => 'src="/special-order/?joma_design_asset=a1203&amp;v=wings1" integrity="',
 ];
 $newHtml = $html;
 foreach ($pageEdits as $from => $to) {
@@ -92,9 +92,11 @@ foreach ($pageEdits as $from => $to) {
     }
     $newHtml = str_replace($from, $to, $newHtml);
 }
-if (substr_count($newHtml, $sri[1]) !== 0) {
-    stop('البصمة القديمة لملف الـ 3D مكتوبة في مكان ثاني بالصفحة. ما عدّلت شي، كلّميني.');
+// البصمة مكتوبة مرتين: في سطر الملف، وفي Content-Security-Policy (script-src). الاثنين يتغيّرون مع بعض
+if (substr_count($newHtml, $sri[1]) !== 2 || substr_count($newHtml, "script-src 'sha256") < 1) {
+    stop('البصمة القديمة لملف الـ 3D مكتوبة في أماكن غير اللي أعرفها. ما عدّلت شي، كلّميني.');
 }
+$newHtml = str_replace($sri[1], $hash($newJs), $newHtml);
 $tmp = tempnam(dirname($page), 'wings-check-');
 file_put_contents($tmp, $newHtml);
 exec('php -l '.escapeshellarg($tmp).' 2>&1', $lint, $code);
