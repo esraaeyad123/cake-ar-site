@@ -71,6 +71,7 @@
 | 60 | تكملة 59: الشريط طلع من `joma-shell-v3.js` (العنصر `#jgsV3Host`)، فنخفيه هو في صفحة المنتج الجديدة بس | `joma-ready-hide-nav2-patch.php` | `joma-a20-ready-v1.css` و `index-spa-legacy.html` ← `….before-ready-hide-nav2-…` |
 | 61 | يقرأ بس: أي منتجات لسا على الصفحة القديمة، مع السبب، ويطلع `~/joma-old-products.csv` | `joma-ready-old-products.php` | ما يغيّر شي |
 | 62 | شكل "أجنحة" في jomacake.com/special-order: الكرت والأيقونة والمقاسات (6/8/10، 2-3 طبقات) والتحقق في `index.php`، ورسمة الأجنحة بالـ 3D والـ AR في `visual.js` مع بصمة الأمان الجديدة ورقم نسخة جديد، وصورة الكرت في `joma-steps-v1/wings.webp` | `joma-wings-patch.php` | `index.php` و `visual.js` ← `….before-wings-…`، والصورة تنمسح |
+| 63 | زر "+" في محادثة الذكاء بصفحة المنتج: الصور تنضاف على اللي قبلها (بحد 6)، وتطلع صغيرة فوق مربع الكتابة مع × لشيلها، وتبقى مع المحادثة كلها مو بس أول صورة، وصور الآيفون الكبيرة أو HEIC تتحول JPG | `joma-ready-chat-files-patch.php` |
 
 النسخة الأصلية قبل كل التعديلات: `index.php.bak-20261220`
 
