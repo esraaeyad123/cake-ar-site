@@ -113,7 +113,7 @@ function a20DraftState() {
     flavor: @FLAVOR@.value ?? null, filling: @FILLING@.value ?? null, writing: String(@WRITING@.value || ''),
     qty: Number(@QTY@.value) || 1, step: jomaReadyStep.value, shape: jomaReadyPreviewShape.value, aiText: jomaReadyAiText.value || '',
     history: (jomaReadyAiHistory.value || []).map(h => ({ ...h, image: keepImage(h.image), orderImage: keepImage(h.orderImage) })).filter(h => h.image),
-    chat: (a20Chat.value || []).map(m => m.role === 'image' ? { role: 'image', image: keepImage(m.image) } : { role: m.role, text: String(m.text || '') }).filter(m => m.role !== 'image' || m.image).slice(-40),
+    chat: (a20Chat.value || []).map(m => m.role === 'image' ? { role: 'image', image: keepImage(m.image) } : { role: m.role, content: String(m.content || '') }).filter(m => m.role !== 'image' || m.image).slice(-40),
   };
 }
 function a20DraftSave(pid, state) {
@@ -138,7 +138,7 @@ async function a20DraftApply(s) {
   if (s.shape) jomaReadyPreviewShape.value = s.shape;
   if (s.aiText) jomaReadyAiText.value = s.aiText;
   if (Array.isArray(s.history) && s.history.length) jomaReadyAiHistory.value = s.history;
-  if (Array.isArray(s.chat) && s.chat.length) a20Chat.value = s.chat;
+  if (Array.isArray(s.chat) && s.chat.length) { const chat = s.chat.filter(m => m && (m.role === 'image' ? m.image : String(m.content || '').trim())); if (chat.length) a20Chat.value = chat; }
   if (Number.isInteger(s.step)) { jomaReadyStep.value = s.step; if (s.step === 2) { try { jomaReadyAiConnect(); } catch {} } }
 }
 function a20DraftAsk(pid, s) {
