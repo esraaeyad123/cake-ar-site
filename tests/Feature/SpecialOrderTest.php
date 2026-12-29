@@ -416,6 +416,31 @@ class SpecialOrderTest extends TestCase
         Http::assertSent(fn ($request) => str_contains(collect($request->data())->firstWhere('name', 'prompt')['contents'], 'a pair of ANGEL WINGS when seen from above'));
     }
 
+    public function test_new_shapes_oval_slice_book_use_their_outline_and_sizes(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        Storage::fake('public');
+        Http::fake(['api.openai.com/*' => Http::response(['data' => [['b64_json' => base64_encode('png')]]])]);
+        $send = fn ($shape, $size) => $this->post('/special-order/ai', [
+            'shape' => $shape, 'size' => $size, 'layers' => 2, 'style' => 'plain', 'job' => 'job-'.Str::random(10),
+            'references' => [UploadedFile::fake()->image('cake.jpg')],
+        ], ['Accept' => 'application/json']);
+
+        $send('oval', '4in')->assertStatus(422)->assertJsonValidationErrors('size');
+        $send('oval', '10in')->assertOk();
+        $send('oval2', '8in')->assertStatus(422)->assertJsonValidationErrors('size');
+        $send('oval2', 'tier2_10-8')->assertOk();
+        $send('slice', '8in')->assertOk();
+        $send('book', '6in')->assertOk();
+
+        foreach (['an OVAL (an ellipse', 'TWO stacked OVAL tiers', 'a single CAKE SLICE', 'an OPEN BOOK when seen from above'] as $outline) {
+            Http::assertSent(fn ($request) => str_contains(collect($request->data())->firstWhere('name', 'prompt')['contents'], $outline));
+        }
+        $this->get('/special-order')
+            ->assertSee('"oval2":{"sizes":["tier2_8-6","tier2_10-8"],"layers":[2,3],"tiers":2,"price_factor":1,"vintage":true}', false)
+            ->assertSee("key: 'oval'", false)->assertSee("key: 'slice'", false)->assertSee("key: 'book'", false);
+    }
+
     public function test_star_shape_allows_6_8_inch_and_2_3_layers(): void
     {
         Storage::fake('public');

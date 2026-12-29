@@ -210,6 +210,53 @@ function wingsPoints(r, count = 300) {
     return curve.getSpacedPoints(count).slice(0, count).map(p => ({ x: p.x * w, z: (p.z - mid) * w }));
 }
 
+// الأشكال الجديدة (قوالب docs/shape-templates): النقاط بوحدة = المقاس (العرض 1)، x لليمين و z للقدّام
+const TAU = Math.PI * 2;
+// بيضاوي: الطول 2r (المقاس)، والعرض 0.72 منه
+function ovalPoints(r, count = 240) {
+    const pts = [];
+    for (let i = 0; i < count; i++) { const a = TAU * i / count; pts.push({ x: r * Math.cos(a), z: 0.72 * r * Math.sin(a) }); }
+    return pts;
+}
+// قطعة كيك: زاوية 60°، الضلعين = المقاس، الرأس للقدّام، والقوس ورا، ورأس مدوّر شوي
+function sliceUnit() {
+  const half = Math.PI / 6, rApex = 0.035, p = [];
+  const apex = [0, 0.5];
+  // القوس: مركزه الرأس، نصف قطره 1
+  for (let i = 0; i <= 80; i++) { const a = -half + (2 * half) * i / 80; p.push([Math.sin(a), 0.5 - Math.cos(a)]); }
+  // الضلع اليمين نازل للرأس، ثم تدوير الرأس، ثم الضلع اليسار (مرسوم من القوس لليمين أول)
+  const side = (from, to, k) => { const out = []; for (let i = 1; i < k; i++) { const t = i / k; out.push([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]); } return out; };
+  const dist = rApex / Math.tan(half);
+  const R = p[p.length - 1], L = p[0];
+  const lenR = Math.hypot(R[0] - apex[0], R[1] - apex[1]);
+  const nearR = [apex[0] + (R[0] - apex[0]) * dist / lenR, apex[1] + (R[1] - apex[1]) * dist / lenR];
+  const nearL = [apex[0] + (L[0] - apex[0]) * dist / lenR, apex[1] + (L[1] - apex[1]) * dist / lenR];
+  p.push(...side(R, nearR, 60), nearR);
+  const cy = apex[1] - rApex / Math.sin(half);
+  const a0 = Math.atan2(nearR[1] - cy, nearR[0]), a1 = Math.atan2(nearL[1] - cy, nearL[0]);
+  for (let i = 1; i < 12; i++) { const a = a0 + (a1 - a0 + (a1 < a0 ? TAU : 0)) * i / 12; p.push([rApex * Math.cos(a), cy + rApex * Math.sin(a)]); }
+  p.push(nearL, ...side(nearL, L, 60));
+  // نخلي الصندوق في النص (عمقه 1 من القوس للرأس)
+  const ys = p.map(q => q[1]), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  return p.map(([x, y]) => [x, y - mid]);
+}
+// كتاب مفتوح: العرض = المقاس، العمق 0.72 منه، صفحتين محدّبتين شوي وشق الكعب ورا وقدّام
+function bookUnit(n = 60) {
+  const W = 0.5, D = 0.36, bow = 0.022, notchB = 0.05, notchF = 0.03, c = 0.03, p = [];
+  const edge = (y0, sign, notch) => { const out = []; // من اليسار لليمين
+    for (let i = 0; i <= n; i++) { const x = -W + c + (2 * (W - c)) * i / n, u = Math.abs(x) / W;
+      out.push([x, y0 + sign * bow * Math.sin(Math.PI * u) - sign * notch * Math.max(0, 1 - u / 0.12) ** 1.5]); }
+    return out; };
+  const corner = (cx, cy, a0) => { const out = []; for (let i = 1; i < 8; i++) { const a = a0 + (Math.PI / 2) * i / 8; out.push([cx + c * Math.cos(a), cy + c * Math.sin(a)]); } return out; };
+  const back = edge(-D, -1, notchB);          // ورا (فوق في الورقة): تحدّب لورا وشق لقدّام
+  const front = edge(D, 1, notchF).reverse(); // قدّام: تحدّب لقدّام وشق لورا
+  p.push(...back, ...corner(W - c, -D + c, -Math.PI / 2), [W, -D + c], [W, D - c], ...corner(W - c, D - c, 0), ...front, ...corner(-W + c, D - c, Math.PI / 2), [-W, D - c], [-W, -D + c], ...corner(-W + c, -D + c, Math.PI));
+  return p;
+}
+const SLICE_UNIT = sliceUnit(), BOOK_UNIT = bookUnit();
+const scaled = unit => r => unit.map(([x, y]) => ({ x: x * 2 * r, z: y * 2 * r }));
+const slicePoints = scaled(SLICE_UNIT), bookPoints = scaled(BOOK_UNIT);
+
 // مستطيل (أو مربع) بزوايا مدوّرة شوي: hw نص العرض (x)، hd نص العمق (z)
 function rectPoints(hw, hd, corner = Math.min(hw, hd) * 0.12) {
     const c = Math.min(corner, hw, hd), pts = [];
@@ -483,7 +530,7 @@ function vintage(tiers, piping, beads) {
 
 /**
  * @param {string} baseUrl  رابط glb الأساسي (الحجم + عدد الطبقات) — للقلب والمخروطي والسن ست والوال كيك نموذج دور واحد
- * @param {{color: string, boardColor?: string, shape?: 'round'|'heart'|'star'|'wings'|'cone'|'dome'|'sunset'|'wall'|'square'|'rectangle', style?: 'plain'|'vintage', extraHeight?: number, footprint?: {w: number, d: number}}} options
+ * @param {{color: string, boardColor?: string, shape?: 'round'|'heart'|'star'|'wings'|'oval'|'oval2'|'slice'|'book'|'cone'|'dome'|'sunset'|'wall'|'square'|'rectangle', style?: 'plain'|'vintage', extraHeight?: number, footprint?: {w: number, d: number}}} options
  *        footprint: عرض وعمق المربع والمستطيل بالمتر
  *        extraHeight: زيادة ارتفاع الكيكة بالمتر (لطبقات أكثر من النموذج الأساسي — دور واحد فقط)
  * @returns {Promise<string>} blob URL لملف glb المركّب
@@ -502,6 +549,9 @@ export async function composeCake(baseUrl, { color, boardColor = '#FFFFFF', shap
             : shape === 'heart' ? makeOutline(heartPoints(t.r))
             : shape === 'star' ? makeOutline(starPoints(t.r))
             : shape === 'wings' ? makeOutline(wingsPoints(t.r))
+            : shape === 'oval' || shape === 'oval2' ? makeOutline(ovalPoints(t.r))
+            : shape === 'slice' ? makeOutline(slicePoints(t.r))
+            : shape === 'book' ? makeOutline(bookPoints(t.r))
             : isWall ? makeOutline(halfCirclePoints(t.r))
             : circleOutline(t.r);
     });
@@ -542,6 +592,10 @@ export async function composeCake(baseUrl, { color, boardColor = '#FFFFFF', shap
         heart: (t, m) => extrudedBody(t, m, heartPoints),
         star: (t, m) => extrudedBody(t, m, starPoints),
         wings: (t, m) => extrudedBody(t, m, wingsPoints),
+        oval: (t, m) => extrudedBody(t, m, ovalPoints),
+        oval2: (t, m) => extrudedBody(t, m, ovalPoints),
+        slice: (t, m) => extrudedBody(t, m, slicePoints),
+        book: (t, m) => extrudedBody(t, m, bookPoints),
         cone: coneBody,
         dome: domeBody,
         sunset: sunsetBody,

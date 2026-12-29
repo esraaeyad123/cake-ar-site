@@ -42,6 +42,13 @@ return [
         'star' => ['sizes' => ['6in', '8in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => true],
         // الأجنحة (قالب JOMACAKE Wings): عرض القالب = المقاس، وعمقه 0.9 من العرض
         'wings' => ['sizes' => ['6in', '8in', '10in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => false],
+        // بيضاوي: الطول = المقاس، والعرض 0.72 منه. ودورين (8+6 أو 10+8) كشكل لحاله
+        'oval' => ['sizes' => ['6in', '8in', '10in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => true],
+        'oval2' => ['sizes' => ['tier2_8-6', 'tier2_10-8'], 'layers' => [2, 3], 'tiers' => 2, 'price_factor' => 1, 'vintage' => true],
+        // قطعة كيك: زاوية 60°، الضلعين = المقاس، والرأس للقدّام
+        'slice' => ['sizes' => ['6in', '8in', '10in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => true],
+        // كتاب مفتوح: العرض = المقاس، والعمق 0.72 منه، وشق الكعب في النص (بدون ورد، الزينة من الذكاء)
+        'book' => ['sizes' => ['6in', '8in', '10in'], 'layers' => [2, 3], 'tiers' => 1, 'price_factor' => 1, 'vintage' => false],
         'wall' => ['sizes' => ['tier2_8-6'], 'layers' => 2, 'tiers' => 2, 'price_factor' => 0.5, 'vintage' => true],
         // المربع والمستطيل: نفس أسعار الدائري، وفنتج في المعاينة بس. dims = [العرض من قدام، العمق] بالسنتيمتر،
         // والارتفاع من عدد الطبقات (طبقتين = 8 سم)

@@ -36,6 +36,10 @@ class SpecialOrderController extends Controller
         'heart' => ['HEART-shaped when seen from above', 'NOT round, NOT square'],
         'star' => ['a FIVE-POINTED STAR when seen from above', 'NOT round, NOT heart-shaped'],
         'wings' => ['a pair of ANGEL WINGS when seen from above: two rounded wing lobes at the back joined in the middle with a small V notch, each wing tapering to a point at the front, with a deep arched gap between the two tips', 'NOT round, NOT heart-shaped, NOT a horseshoe'],
+        'oval' => ['an OVAL (an ellipse, longer than it is wide) when seen from above', 'NOT round, NOT heart-shaped, NOT a rectangle'],
+        'oval2' => ['TWO stacked OVAL tiers (each an ellipse, longer than it is wide, seen from above), the smaller oval centred on top', 'NOT round tiers, NOT heart-shaped, NOT a single tier'],
+        'slice' => ['a single CAKE SLICE (a 60-degree wedge) when seen from above: a pointed tip at the front, two straight cut sides showing the layers, and a curved back edge', 'NOT a whole round cake, NOT a triangle with a flat back, NOT heart-shaped'],
+        'book' => ['an OPEN BOOK when seen from above: two slightly domed rectangular pages side by side with a spine groove down the middle', 'NOT a closed book, NOT a plain rectangle, NOT round'],
         'square' => ['SQUARE with straight sides and slightly rounded corners when seen from above', 'NOT round, NOT heart-shaped, NOT a long rectangle'],
         'rectangle' => ['a RECTANGLE (longer than it is deep) with straight sides and slightly rounded corners when seen from above', 'NOT round, NOT square, NOT heart-shaped'],
         'dome' => ['a smooth DOME (half-sphere), round when seen from above', 'NOT a flat-topped cylinder, NOT heart-shaped, with NO ears'],
@@ -49,6 +53,10 @@ class SpecialOrderController extends Controller
         'heart' => 'heart-shaped',
         'star' => 'five-pointed star-shaped (with softly rounded points)',
         'wings' => 'angel-wings-shaped: seen from above, two rounded wing lobes at the back joined in the middle, each tapering to a point at the front, with an arched gap between the tips (a flat cake of normal height cut in this outline)',
+        'oval' => 'oval (an ellipse seen from above, longer than it is wide)',
+        'oval2' => 'two-tier oval: two stacked oval (elliptical) tiers, the smaller oval centred on top',
+        'slice' => 'a giant single cake slice: a 60-degree wedge with a pointed tip at the front, two flat cut sides showing the cake layers and filling, and a curved back edge (a flat cake of normal height cut in this outline)',
+        'book' => 'open-book-shaped: two slightly domed pages side by side with a spine groove down the middle, page edges visible on the sides (a flat cake of normal height cut in this outline)',
         'square' => 'square (straight sides, slightly rounded corners)',
         'rectangle' => 'rectangular sheet cake (straight sides, slightly rounded corners)',
         'dome' => 'dome-shaped: a smooth half-sphere, round when seen from above, with no ears, face or figure shapes',
@@ -203,7 +211,8 @@ class SpecialOrderController extends Controller
     // صورة كرت الشكل (public/images/shapes) بالرمادي، بدل صورة المجسم لما ما توصل
     private function fallbackShapeImage(array $data): ?string
     {
-        $key = str_starts_with($data['size'], 'tier3') ? 'tier3' : (str_starts_with($data['size'], 'tier2') ? 'tier2' : $data['shape']);
+        // الدائري بأدوار له صورة دورين/3 أدوار، والأشكال الثانية (مثل البيضاوي دورين) لها صورتها
+        $key = $data['shape'] !== 'round' ? $data['shape'] : (str_starts_with($data['size'], 'tier3') ? 'tier3' : (str_starts_with($data['size'], 'tier2') ? 'tier2' : 'round'));
         $file = public_path("images/shapes/{$key}.webp");
         if (! is_file($file) || ! function_exists('imagecreatefromwebp')) {
             return null;
