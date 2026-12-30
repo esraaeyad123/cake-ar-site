@@ -20,20 +20,11 @@ class AiCakeChat
      */
     public function reply(string $specs, array $messages): ?array
     {
-        $response = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(60)
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => config('services.openai.chat_model'),
-                'response_format' => ['type' => 'json_object'],
-                'messages' => [
-                    ['role' => 'system', 'content' => $this->rules($specs)],
-                    ...collect($messages)->map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']])->all(),
-                ],
-            ]);
-
-        $answer = json_decode((string) $response->json('choices.0.message.content'), true);
-        if ($response->failed() || ! is_array($answer) || blank($answer['reply'] ?? null)) {
-            Log::warning('AI chat failed', ['status' => $response->status(), 'error' => $response->json('error.message')]);
-
+        $answer = $this->ask([
+            ['role' => 'system', 'content' => $this->rules($specs)],
+            ...collect($messages)->map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']])->all(),
+        ], 'AI chat failed');
+        if (! $answer) {
             return null;
         }
 
@@ -64,21 +55,12 @@ class AiCakeChat
             ['type' => 'image_url', 'image_url' => ['url' => $photo]],
         ]]] : [];
 
-        $response = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(60)
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => config('services.openai.chat_model'),
-                'response_format' => ['type' => 'json_object'],
-                'messages' => [
-                    ['role' => 'system', 'content' => $this->firstRules($specs, $shop, $writing)],
-                    ...$photoMessage,
-                    ...collect($messages)->map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']])->all(),
-                ],
-            ]);
-
-        $answer = json_decode((string) $response->json('choices.0.message.content'), true);
-        if ($response->failed() || ! is_array($answer) || blank($answer['reply'] ?? null)) {
-            Log::warning('AI first step failed', ['status' => $response->status(), 'error' => $response->json('error.message')]);
-
+        $answer = $this->ask([
+            ['role' => 'system', 'content' => $this->firstRules($specs, $shop, $writing)],
+            ...$photoMessage,
+            ...collect($messages)->map(fn ($m) => ['role' => $m['role'], 'content' => $m['content']])->all(),
+        ], 'AI first step failed');
+        if (! $answer) {
             return null;
         }
 
@@ -96,6 +78,49 @@ class AiCakeChat
             'writing' => $status === 'text' ? $text : '',
             'plan' => Str::limit(trim((string) ($answer['plan'] ?? '')), 1000),
         ];
+    }
+
+    /**
+     * يرسل للموديل ويرجّع الجواب (JSON) وفيه reply. لو الرد جا فاضي أو بدون reply نعيد مرة وحدة.
+     * بعض المرات الموديل يحط الرد باسم ثاني (message/response/text)، فناخذه.
+     * في السجل: سبب التوقف وأول شوي من الرد عشان نعرف وش صار (بدون رسايل الزبون).
+     */
+    private function ask(array $messages, string $logTitle): ?array
+    {
+        for ($try = 1; $try <= 2; $try++) {
+            $response = Http::withToken(config('services.openai.key'))->acceptJson()->timeout(60)
+                ->post('https://api.openai.com/v1/chat/completions', [
+                    'model' => config('services.openai.chat_model'),
+                    'response_format' => ['type' => 'json_object'],
+                    'messages' => $messages,
+                ]);
+
+            $content = (string) $response->json('choices.0.message.content');
+            $answer = json_decode($content, true);
+            if (is_array($answer) && blank($answer['reply'] ?? null)) {
+                $answer['reply'] = collect(['message', 'response', 'text', 'answer'])
+                    ->map(fn ($key) => is_string($answer[$key] ?? null) ? trim($answer[$key]) : '')
+                    ->first(fn ($text) => $text !== '');
+            }
+            if ($response->successful() && is_array($answer) && filled($answer['reply'] ?? null)) {
+                return $answer;
+            }
+
+            Log::warning($logTitle, [
+                'try' => $try,
+                'status' => $response->status(),
+                'error' => $response->json('error.message'),
+                'finish' => $response->json('choices.0.finish_reason'),
+                'refusal' => Str::limit((string) $response->json('choices.0.message.refusal'), 200),
+                'keys' => is_array($answer) ? array_keys($answer) : null,
+                'content' => Str::limit($content, 200),
+            ]);
+            if ($response->failed() && $response->status() < 500 && $response->status() !== 429) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     private function firstRules(string $specs, bool $shop = false, ?string $writing = null): string
