@@ -54,13 +54,13 @@ class SpecialOrderTest extends TestCase
             ->assertSee('dir="rtl"', false)
             ->assertSee('أرفقي الصورة المطلوبة');
 
-        // ?lang=en إنجليزي، ويبقى إنجليزي في الجلسة
+        // ?lang=en إنجليزي، ويبقى إنجليزي وهو يتنقل داخل موقعنا
         $this->get('/special-order?lang=en')->assertOk()
             ->assertSee('dir="ltr"', false)
             ->assertSee('Attach the cake photo')
             ->assertSee('Send for review')
             ->assertDontSee('أرفقي الصورة المطلوبة');
-        $this->get('/special-order')->assertSee('Attach the cake photo');
+        $this->get('/special-order', ['Referer' => 'http://localhost/?lang=en'])->assertSee('Attach the cake photo');
 
         // رسائل السيرفر بنفس اللغة
         $this->postJson('/special-order/ai', ['shape' => 'round', 'size' => '6in', 'layers' => 2, 'style' => 'plain'])
@@ -68,6 +68,10 @@ class SpecialOrderTest extends TestCase
             ->assertJsonPath('errors.references.0', 'Choose the cake photo first.');
 
         $this->get('/special-order?lang=ar')->assertSee('dir="rtl"', false);
+
+        // جا من jomacake.com العربي بدون lang: عربي حتى لو ضغط EN قبل
+        $this->get('/special-order?lang=en');
+        $this->get('/special-order', ['Referer' => 'https://jomacake.com/ar'])->assertSee('dir="rtl"', false);
     }
 
     public function test_page_has_five_tabs_and_special_order_options_from_api(): void
