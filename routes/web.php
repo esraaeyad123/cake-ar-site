@@ -31,6 +31,7 @@ Route::post('/special-order/review', [SpecialOrderController::class, 'review'])
     ->name('special-order.review');
 
 // عينة طلب منتجات جوماكيك الجاهزة: صفحات مستقلة، "مراجعة الطلب" تعرض الملخص فقط
+use App\Http\Controllers\ImageSearchController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\ShopAiController;
 use App\Http\Controllers\ShopController;
@@ -59,3 +60,9 @@ Route::get('/products/ai/{job}', [ShopAiController::class, 'status'])
 Route::get('/kitchen', [KitchenController::class, 'show'])
     ->middleware('throttle:30,1')
     ->name('kitchen.show');
+
+// البحث بالصورة في منتجات جوماكيك (صفحتنا + مربع البحث في jomacake.com)
+Route::get('/shop/image-search', [ImageSearchController::class, 'show'])->name('image-search.show');
+Route::post('/shop/image-search', [ImageSearchController::class, 'search'])
+    ->middleware('throttle:10,1')->name('image-search.search');
+Route::options('/shop/image-search', [ImageSearchController::class, 'preflight']);

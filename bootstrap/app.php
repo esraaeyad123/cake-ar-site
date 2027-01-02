@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetCakeLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // لغة الصفحات (عربي / إنجليزي)
-        $middleware->web(append: [\App\Http\Middleware\SetCakeLocale::class]);
+        $middleware->web(append: [SetCakeLocale::class]);
+        // البحث بالصورة ينطلب من jomacake.com (موقع ثاني)، فما فيه توكن CSRF
+        $middleware->validateCsrfTokens(except: ['shop/image-search']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

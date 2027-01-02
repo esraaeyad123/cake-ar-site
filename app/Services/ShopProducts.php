@@ -105,6 +105,12 @@ class ShopProducts
             ->all();
     }
 
+    /** منتج من صف الـ API بنفس ترتيب الصفحة (للبحث بالصورة) */
+    public function fromRow(array $row): array
+    {
+        return $this->product($row);
+    }
+
     private function product(array $row): array
     {
         $people = collect($row['sizes'] ?? [])->mapWithKeys(fn ($s) => [$s['id'] => trim(preg_replace('/people/i', '', $s['people_number'] ?? ''))]);
